@@ -194,55 +194,59 @@ const Settings = () => {
         {/* WhatsApp Configuration */}
         <div className="card settings-wide">
           <div className="card-header">📱 WhatsApp Configuration</div>
-          <div className="alert alert-info">
-            Get credentials from <strong>developers.facebook.com</strong> → Your App → WhatsApp → API Setup
-          </div>
-          {society && (
-            <form onSubmit={async (e) => { e.preventDefault(); handleSocietySave(e); }}>
-              <div className="settings-form-grid">
-                <div className="form-group">
-                  <label className="form-label">Access Token</label>
-                  <input type="password" className="form-control"
-                    placeholder={society.whatsapp_configured ? '(saved — paste new to update)' : 'Enter access token'}
-                    onChange={(e) => setSociety({ ...society, whatsapp_access_token: e.target.value })} />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Phone Number ID</label>
-                  <input className="form-control"
-                    placeholder={society.whatsapp_configured ? '(saved)' : 'Enter phone number ID'}
-                    onChange={(e) => setSociety({ ...society, whatsapp_phone_number_id: e.target.value })} />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Business Account ID</label>
-                  <input className="form-control"
-                    placeholder={society.whatsapp_configured ? '(saved)' : 'Enter business ID'}
-                    onChange={(e) => setSociety({ ...society, whatsapp_business_id: e.target.value })} />
-                </div>
+          {society?.whatsapp_configuration_allowed ? (
+            <>
+              <div className="alert alert-info">
+                Get credentials from <strong>developers.facebook.com</strong> → Your App → WhatsApp → API Setup
               </div>
-              <div className="d-flex gap-2">
-                <button type="submit" className="btn btn-primary" disabled={socSaving}>
-                  {socSaving ? 'Saving...' : 'Save WhatsApp Credentials'}
+              <form onSubmit={async (e) => { e.preventDefault(); handleSocietySave(e); }}>
+                <div className="settings-form-grid">
+                  <div className="form-group">
+                    <label className="form-label">Access Token</label>
+                    <input type="password" className="form-control"
+                      placeholder={society.whatsapp_configured ? '(saved — paste new to update)' : 'Enter access token'}
+                      onChange={(e) => setSociety({ ...society, whatsapp_access_token: e.target.value })} />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Phone Number ID</label>
+                    <input className="form-control"
+                      placeholder={society.whatsapp_configured ? '(saved)' : 'Enter phone number ID'}
+                      onChange={(e) => setSociety({ ...society, whatsapp_phone_number_id: e.target.value })} />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Business Account ID</label>
+                    <input className="form-control"
+                      placeholder={society.whatsapp_configured ? '(saved)' : 'Enter business ID'}
+                      onChange={(e) => setSociety({ ...society, whatsapp_business_id: e.target.value })} />
+                  </div>
+                </div>
+                <div className="d-flex gap-2">
+                  <button type="submit" className="btn btn-primary" disabled={socSaving}>
+                    {socSaving ? 'Saving...' : 'Save WhatsApp Credentials'}
+                  </button>
+                  <span className={`badge mt-1 ${society.whatsapp_configured ? 'badge-success' : 'badge-warning'}`}>
+                    {society.whatsapp_configured ? '✅ Configured' : '⚠️ Not configured'}
+                  </span>
+                </div>
+              </form>
+              <hr style={{ margin: '1.5rem 0' }} />
+              <h4>Test WhatsApp</h4>
+              <form onSubmit={handleTestWhatsApp} className="d-flex gap-2">
+                <input className="form-control"
+                  value={testNumber}
+                  onChange={(e) => setTestNumber(e.target.value)}
+                  placeholder="10-digit mobile (e.g. 9876543210)"
+                  style={{ maxWidth: '280px' }} />
+                <button type="submit" className="btn btn-outline" disabled={testLoading}>
+                  {testLoading ? 'Sending...' : 'Send Test Message'}
                 </button>
-                <span className={`badge mt-1 ${society.whatsapp_configured ? 'badge-success' : 'badge-warning'}`}>
-                  {society.whatsapp_configured ? '✅ Configured' : '⚠️ Not configured'}
-                </span>
-              </div>
-            </form>
-          )}
-
-          <hr style={{ margin: '1.5rem 0' }} />
-
-          <h4>Test WhatsApp</h4>
-          <form onSubmit={handleTestWhatsApp} className="d-flex gap-2">
-            <input className="form-control"
-              value={testNumber}
-              onChange={(e) => setTestNumber(e.target.value)}
-              placeholder="10-digit mobile (e.g. 9876543210)"
-              style={{ maxWidth: '280px' }} />
-            <button type="submit" className="btn btn-outline" disabled={testLoading}>
-              {testLoading ? 'Sending...' : 'Send Test Message'}
-            </button>
-          </form>
+              </form>
+            </>
+          ) : society ? (
+            <div className="alert alert-info">
+              WhatsApp is disabled on the public free demo. Credentials and test messages are only available in a private production deployment.
+            </div>
+          ) : null}
         </div>
 
         {/* System Info */}

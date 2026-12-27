@@ -33,6 +33,7 @@ def get_settings():
         'timezone': settings.timezone,
         'language_default': settings.language_default,
         'whatsapp_configured': bool(settings.whatsapp_access_token and settings.whatsapp_phone_number_id),
+        'whatsapp_configuration_allowed': not current_app.config['DEMO_MODE'],
     }), 200
 
 
@@ -44,6 +45,16 @@ def update_settings():
         return jsonify({'error': 'Permission denied'}), 403
 
     data = request.get_json()
+    whatsapp_credentials = (
+        'whatsapp_access_token',
+        'whatsapp_phone_number_id',
+        'whatsapp_business_id',
+    )
+    if current_app.config['DEMO_MODE'] and any(data.get(key) for key in whatsapp_credentials):
+        return jsonify({
+            'error': 'WhatsApp is disabled in the public demo. Configure it in a private production deployment.'
+        }), 403
+
     settings = SocietySettings.query.first()
     if not settings:
         settings = SocietySettings()
@@ -76,7 +87,11 @@ def update_settings():
     db.session.commit()
 
     # Reinitialise WhatsApp service with updated credentials
-    if settings.whatsapp_access_token and settings.whatsapp_phone_number_id:
+    if (
+        not current_app.config['DEMO_MODE']
+        and settings.whatsapp_access_token
+        and settings.whatsapp_phone_number_id
+    ):
         current_app.whatsapp_service = WhatsAppService(
             settings.whatsapp_access_token,
             settings.whatsapp_phone_number_id
@@ -90,6 +105,11 @@ def update_settings():
 @login_required
 def test_whatsapp():
     """Send a test WhatsApp message to verify credentials"""
+    if current_app.config['DEMO_MODE']:
+        return jsonify({
+            'error': 'WhatsApp is disabled in the public demo. Configure it in a private production deployment.'
+        }), 403
+
     data = request.get_json()
     test_number = data.get('test_number', '').strip()
 
