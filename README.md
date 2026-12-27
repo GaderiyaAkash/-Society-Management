@@ -143,6 +143,16 @@ The frontend will start on `http://localhost:3000`
 
 The Expo admin app provides secure sign-in, society financial summaries, member search, monthly registers, and cash-payment recording. Configure the backend URL and follow the [mobile setup guide](mobile/README.md).
 
+## 🌐 Free Public Demo
+
+The repository includes a Render Blueprint and Docker setup for a free, public demo. To deploy it, sign in to Render, create a new Blueprint from this GitHub repository, and deploy `render.yaml`.
+
+The demo uses SQLite on temporary storage and only synthetic sample records. Data can reset when the free service restarts or redeploys; do not enter real society/member information. WhatsApp notifications and the monthly scheduler are disabled in demo mode.
+
+Demo login: **demo** / **demo123456**
+
+Free hosting is for demonstrations only, not production use with real society data.
+
 ## 📱 Default Admin Credentials
 
 **⚠️ IMPORTANT: Change these credentials immediately after first login**

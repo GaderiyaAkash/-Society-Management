@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: samaj-society-demo
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: FLASK_ENV
+        value: production
+      - key: DEMO_MODE
+        value: "true"
+      - key: DATABASE_URL
+        value: sqlite:////tmp/samaj_society_demo.sqlite3
+      - key: DEMO_ADMIN_PASSWORD
+        value: demo123456
+      - key: SECRET_KEY
+        generateValue: true

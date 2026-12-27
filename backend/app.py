@@ -3,12 +3,14 @@ Main Flask Application for Samaj Society Management System
 """
 import os
 import logging
-from flask import Flask, current_app, jsonify, request
+from datetime import date
+import bcrypt
+from flask import Flask, current_app, jsonify, request, send_from_directory
 from flask_cors import CORS
 from flask_login import LoginManager
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 from config import config
-from models import db, AdminUser
+from models import db, AdminUser, Member, MonthlyCollection, SocietySettings
 from services.scheduler import MonthlyCollectionScheduler
 from services.whatsapp_service import WhatsAppService
 from services.calculation_service import CalculationService
@@ -66,15 +68,106 @@ def unauthorized():
     return jsonify({'error': 'Authentication required'}), 401
 
 
+def initialize_demo_database(app):
+    if not app.config['SQLALCHEMY_DATABASE_URI'].startswith('sqlite:'):
+        raise RuntimeError('Demo mode requires a SQLite database.')
+
+    demo_password = os.getenv('DEMO_ADMIN_PASSWORD')
+    if not demo_password:
+        raise RuntimeError('DEMO_ADMIN_PASSWORD must be set in demo mode.')
+
+    with app.app_context():
+        db.create_all()
+
+        admin = AdminUser.query.filter_by(username='demo').first()
+        if not admin:
+            admin = AdminUser(
+                username='demo',
+                password_hash=bcrypt.hashpw(
+                    demo_password.encode('utf-8'),
+                    bcrypt.gensalt()
+                ).decode('utf-8'),
+                full_name='Demo Administrator',
+                role='super_admin',
+                is_active=True,
+            )
+            db.session.add(admin)
+            db.session.flush()
+
+        if not SocietySettings.query.first():
+            db.session.add(SocietySettings(
+                society_name='Samaj Society Demo',
+                society_name_hi='समाज सोसाइटी डेमो',
+                society_name_gu='સમાજ સોસાયટી ડેમો',
+                monthly_amount=1000.00,
+                collection_due_date=10,
+                reminder_date=9,
+                timezone='Asia/Kolkata',
+                language_default='hi',
+            ))
+
+        if not Member.query.first():
+            members = [
+                Member(
+                    member_id='DEMO001',
+                    full_name='Demo Member One',
+                    mobile='0000000001',
+                    address='Sample address - demo data',
+                    city='Demo City',
+                    state='Gujarat',
+                    joining_date=date.today(),
+                    is_active=True,
+                    created_by=admin.id,
+                ),
+                Member(
+                    member_id='DEMO002',
+                    full_name='Demo Member Two',
+                    mobile='0000000002',
+                    address='Sample address - demo data',
+                    city='Demo City',
+                    state='Gujarat',
+                    joining_date=date.today(),
+                    is_active=True,
+                    created_by=admin.id,
+                ),
+            ]
+            db.session.add_all(members)
+            db.session.flush()
+            today = date.today()
+            db.session.add_all([
+                MonthlyCollection(
+                    member_id=members[0].id,
+                    collection_month=today.month,
+                    collection_year=today.year,
+                    monthly_amount=1000.00,
+                    cash_received=1000.00,
+                    payment_status='paid',
+                    payment_date=today,
+                ),
+                MonthlyCollection(
+                    member_id=members[1].id,
+                    collection_month=today.month,
+                    collection_year=today.year,
+                    monthly_amount=1000.00,
+                    cash_received=0.00,
+                    payment_status='pending',
+                ),
+            ])
+
+        db.session.commit()
+
+
 def create_app(config_name='development'):
     """Application factory"""
     
-    app = Flask(__name__)
+    app = Flask(__name__, static_folder=None)
     app.config.from_object(config[config_name])
+    app.config['DEMO_MODE'] = os.getenv('DEMO_MODE', '').lower() == 'true'
     
     # Initialize extensions
     db.init_app(app)
-    CORS(app, supports_credentials=True)
+    if not app.config['DEMO_MODE']:
+        CORS(app, supports_credentials=True)
     login_manager.init_app(app)
     login_manager.login_view = 'auth.login'
     
@@ -113,6 +206,26 @@ def create_app(config_name='development'):
     def health_check():
         return jsonify({'status': 'ok', 'message': 'Samaj Society Management System is running'}), 200
     
+    frontend_build_dir = os.getenv(
+        'FRONTEND_BUILD_DIR',
+        os.path.join(os.path.dirname(__file__), 'frontend_build')
+    )
+
+    @app.route('/', defaults={'path': ''})
+    @app.route('/<path:path>')
+    def serve_frontend(path):
+        if path == 'api' or path.startswith('api/'):
+            return jsonify({'error': 'Not found'}), 404
+
+        index_path = os.path.join(frontend_build_dir, 'index.html')
+        if not os.path.isfile(index_path):
+            return jsonify({'error': 'Not found'}), 404
+
+        requested_path = os.path.join(frontend_build_dir, path)
+        if path and os.path.isfile(requested_path):
+            return send_from_directory(frontend_build_dir, path)
+        return send_from_directory(frontend_build_dir, 'index.html')
+
     # Error handlers
     @app.errorhandler(404)
     def not_found(error):
@@ -124,28 +237,32 @@ def create_app(config_name='development'):
         logger.error(f"Internal error: {str(error)}")
         return jsonify({'error': 'Internal server error'}), 500
     
+    if app.config['DEMO_MODE']:
+        initialize_demo_database(app)
+
     # Initialize WhatsApp service from database settings
-    with app.app_context():
-        try:
-            from models import SocietySettings
-            soc_settings = SocietySettings.query.first()
-            if soc_settings and soc_settings.whatsapp_access_token and soc_settings.whatsapp_phone_number_id:
-                app.whatsapp_service = WhatsAppService(
-                    soc_settings.whatsapp_access_token,
-                    soc_settings.whatsapp_phone_number_id
-                )
-                logger.info("WhatsApp service initialized")
-            else:
-                logger.warning("WhatsApp not configured in database settings")
-        except Exception as e:
-            logger.error(f"Error initializing WhatsApp service: {str(e)}")
+    if not app.config['DEMO_MODE']:
+        with app.app_context():
+            try:
+                soc_settings = SocietySettings.query.first()
+                if soc_settings and soc_settings.whatsapp_access_token and soc_settings.whatsapp_phone_number_id:
+                    app.whatsapp_service = WhatsAppService(
+                        soc_settings.whatsapp_access_token,
+                        soc_settings.whatsapp_phone_number_id
+                    )
+                    logger.info("WhatsApp service initialized")
+                else:
+                    logger.warning("WhatsApp not configured in database settings")
+            except Exception as e:
+                logger.error(f"Error initializing WhatsApp service: {str(e)}")
     
     # Start scheduler
-    try:
-        app.scheduler.start()
-        logger.info("Scheduler started successfully")
-    except Exception as e:
-        logger.error(f"Error starting scheduler: {str(e)}")
+    if not app.config['DEMO_MODE']:
+        try:
+            app.scheduler.start()
+            logger.info("Scheduler started successfully")
+        except Exception as e:
+            logger.error(f"Error starting scheduler: {str(e)}")
     
     logger.info(f"Samaj Society Management System started in {config_name} mode")
     
@@ -154,4 +271,4 @@ def create_app(config_name='development'):
 
 if __name__ == '__main__':
     app = create_app(os.getenv('FLASK_ENV', 'development'))
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    app.run(host='0.0.0.0', port=5000, debug=app.config['DEBUG'])
