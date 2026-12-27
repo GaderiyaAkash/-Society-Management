@@ -84,8 +84,8 @@ const LoginPage = () => {
         </form>
 
         <div className="login-footer">
-          <p>Default credentials: admin / admin123</p>
-          <p className="text-danger">⚠️ Change password after first login</p>
+          <p>Demo credentials: demo / demo123456</p>
+          <p className="text-danger">⚠️ Public demo account - use sample data only</p>
         </div>
       </div>
     </div>
