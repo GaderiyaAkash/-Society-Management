@@ -1,0 +1,28 @@
+# Flask Core
+Flask==3.0.0
+Flask-CORS==4.0.0
+Flask-Login==0.6.3
+Flask-SQLAlchemy==3.1.1
+
+# Database
+PyMySQL==1.1.0
+cryptography==41.0.7
+
+# Security
+bcrypt==4.1.2
+python-dotenv==1.0.0
+
+# WhatsApp Business API
+requests==2.31.0
+
+# Scheduler
+APScheduler==3.10.4
+pytz==2023.3
+
+# Excel/PDF Reports
+openpyxl==3.1.2
+reportlab==4.0.7
+
+# Utilities
+python-dateutil==2.8.2
+Werkzeug==3.0.1

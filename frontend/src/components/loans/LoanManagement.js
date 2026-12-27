@@ -1,0 +1,294 @@
+import React, { useState, useEffect } from 'react';
+import { loansAPI, membersAPI, formatCurrency, formatDate } from '../../services/api';
+import { toast } from 'react-toastify';
+import './Loans.css';
+
+const LoanManagement = () => {
+  const now = new Date();
+  const [tab, setTab] = useState('give'); // 'give' | 'outstanding' | 'member'
+  const [members, setMembers] = useState([]);
+
+  // Give loan form
+  const [form, setForm] = useState({
+    member_id: '',
+    amount: '',
+    transaction_date: now.toISOString().slice(0, 10),
+    description: '',
+  });
+  const [submitting, setSubmitting] = useState(false);
+
+  // Outstanding loans
+  const [outstanding, setOutstanding] = useState([]);
+  const [totalOutstanding, setTotalOutstanding] = useState(0);
+
+  // Member loan history
+  const [selectedMember, setSelectedMember] = useState('');
+  const [memberLoans, setMemberLoans] = useState([]);
+  const [loanBalance, setLoanBalance] = useState(null);
+
+  useEffect(() => {
+    fetchMembers();
+    fetchOutstanding();
+  }, []);
+
+  const fetchMembers = async () => {
+    try {
+      const res = await membersAPI.getAll({ is_active: 'true' });
+      setMembers(res.data.members || []);
+    } catch {
+      toast.error('Failed to load members');
+    }
+  };
+
+  const fetchOutstanding = async () => {
+    try {
+      const res = await loansAPI.getOutstandingLoans();
+      setOutstanding(res.data.outstanding_loans || []);
+      setTotalOutstanding(res.data.total_outstanding || 0);
+    } catch {
+      // silent — shown on tab
+    }
+  };
+
+  const fetchMemberLoans = async (memberId) => {
+    if (!memberId) {
+      setMemberLoans([]);
+      setLoanBalance(null);
+      return;
+    }
+    try {
+      const res = await loansAPI.getMemberLoans(memberId);
+      setMemberLoans(res.data.loans || []);
+      setLoanBalance(res.data.balance);
+    } catch {
+      toast.error('Failed to load loan history');
+    }
+  };
+
+  const handleGiveLoan = async (e) => {
+    e.preventDefault();
+    if (!form.member_id || !form.amount || parseFloat(form.amount) <= 0) {
+      toast.error('Please select a member and enter a valid amount');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await loansAPI.giveLoan({
+        member_id: Number(form.member_id),
+        amount: parseFloat(form.amount),
+        transaction_date: form.transaction_date,
+        description: form.description,
+      });
+      toast.success('Loan recorded successfully');
+      setForm({ member_id: '', amount: '', transaction_date: now.toISOString().slice(0, 10), description: '' });
+      fetchOutstanding();
+      if (selectedMember === form.member_id) fetchMemberLoans(selectedMember);
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to record loan');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const selectedMemberObj = members.find((m) => String(m.id) === String(selectedMember));
+
+  return (
+    <div className="loan-management">
+      <div className="page-header">
+        <div>
+          <h1>🏦 Loan Management</h1>
+          <p className="page-subtitle">Give loans and track repayments</p>
+        </div>
+      </div>
+
+      <div className="tabs">
+        <button className={`tab ${tab === 'give' ? 'active' : ''}`} onClick={() => setTab('give')}>
+          Give Loan
+        </button>
+        <button className={`tab ${tab === 'outstanding' ? 'active' : ''}`} onClick={() => setTab('outstanding')}>
+          Outstanding Loans ({outstanding.length})
+        </button>
+        <button className={`tab ${tab === 'member' ? 'active' : ''}`} onClick={() => setTab('member')}>
+          Member Loan History
+        </button>
+      </div>
+
+      {tab === 'give' && (
+        <div className="card">
+          <div className="card-header">Give Loan to Member</div>
+          <form onSubmit={handleGiveLoan} className="loan-form">
+            <div className="form-group">
+              <label className="form-label">Member *</label>
+              <select
+                className="form-control"
+                value={form.member_id}
+                onChange={(e) => setForm({ ...form, member_id: e.target.value })}
+                required
+              >
+                <option value="">Select member...</option>
+                {members.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.member_id} — {m.full_name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="form-row">
+              <div className="form-group">
+                <label className="form-label">Amount (₹) *</label>
+                <input
+                  type="number"
+                  className="form-control"
+                  min="1"
+                  step="0.01"
+                  value={form.amount}
+                  onChange={(e) => setForm({ ...form, amount: e.target.value })}
+                  required
+                />
+              </div>
+              <div className="form-group">
+                <label className="form-label">Date</label>
+                <input
+                  type="date"
+                  className="form-control"
+                  value={form.transaction_date}
+                  onChange={(e) => setForm({ ...form, transaction_date: e.target.value })}
+                />
+              </div>
+            </div>
+            <div className="form-group">
+              <label className="form-label">Description</label>
+              <input
+                type="text"
+                className="form-control"
+                value={form.description}
+                onChange={(e) => setForm({ ...form, description: e.target.value })}
+                placeholder="Optional remarks"
+              />
+            </div>
+            <button type="submit" className="btn btn-primary" disabled={submitting}>
+              {submitting ? 'Saving...' : 'Record Loan'}
+            </button>
+          </form>
+        </div>
+      )}
+
+      {tab === 'outstanding' && (
+        <div className="card">
+          <div className="card-header">
+            Outstanding Loans — Total: {formatCurrency(totalOutstanding)}
+          </div>
+          {outstanding.length === 0 ? (
+            <p className="text-muted">No outstanding loans. 🎉</p>
+          ) : (
+            <div className="table-container">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Member</th>
+                    <th>Mobile</th>
+                    <th>Total Loan</th>
+                    <th>Repaid</th>
+                    <th>Remaining</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {outstanding.map((l) => (
+                    <tr key={l.member_id}>
+                      <td>
+                        <strong>{l.member_name}</strong>
+                        <br />
+                        <small className="text-muted">{l.member_code}</small>
+                      </td>
+                      <td>{l.mobile}</td>
+                      <td className="currency">{formatCurrency(l.total_loan_taken)}</td>
+                      <td className="currency">{formatCurrency(l.total_loan_repaid)}</td>
+                      <td className="currency text-danger">{formatCurrency(l.remaining_loan)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {tab === 'member' && (
+        <div className="card">
+          <div className="card-header">Member Loan History</div>
+          <div className="form-group">
+            <label className="form-label">Select Member</label>
+            <select
+              className="form-control"
+              value={selectedMember}
+              onChange={(e) => {
+                setSelectedMember(e.target.value);
+                fetchMemberLoans(e.target.value);
+              }}
+            >
+              <option value="">Select member...</option>
+              {members.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.member_id} — {m.full_name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {loanBalance && (
+            <div className="balance-summary">
+              <div className="balance-item">
+                <span>Total Loan Taken</span>
+                <strong>{formatCurrency(loanBalance.total_loan_taken || 0)}</strong>
+              </div>
+              <div className="balance-item">
+                <span>Total Repaid</span>
+                <strong className="text-success">{formatCurrency(loanBalance.total_loan_repaid || 0)}</strong>
+              </div>
+              <div className="balance-item">
+                <span>Remaining Loan</span>
+                <strong className="text-danger">{formatCurrency(loanBalance.remaining_loan || 0)}</strong>
+              </div>
+            </div>
+          )}
+
+          {memberLoans.length > 0 && (
+            <div className="table-container">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Type</th>
+                    <th>Amount</th>
+                    <th>Description</th>
+                    <th>Mode</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {memberLoans.map((l) => (
+                    <tr key={l.id}>
+                      <td>{formatDate(l.transaction_date)}</td>
+                      <td>
+                        <span className={`badge ${l.transaction_type === 'loan_given' ? 'badge-danger' : 'badge-success'}`}>
+                          {l.transaction_type === 'loan_given' ? 'Loan Given' : 'Repayment'}
+                        </span>
+                      </td>
+                      <td className="currency">{formatCurrency(l.amount)}</td>
+                      <td>{l.description || '-'}</td>
+                      <td>{l.payment_mode || '-'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {selectedMember && memberLoans.length === 0 && (
+            <p className="text-muted">No loan transactions for {selectedMemberObj?.full_name}.</p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default LoanManagement;

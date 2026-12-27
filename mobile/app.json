@@ -1,0 +1,30 @@
+{
+  "expo": {
+    "name": "Samaj Society",
+    "slug": "samaj-society",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "com.samaj.society",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.samaj.society",
+      "adaptiveIcon": {
+        "backgroundColor": "#001F3F",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-secure-store",
+      "expo-build-properties"
+    ]
+  }
+}

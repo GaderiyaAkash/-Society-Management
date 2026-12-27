@@ -1,0 +1,60 @@
+{
+  "app_name": "સમાજ સોસાયટી",
+  "nav": {
+    "dashboard": "ડેશબોર્ડ",
+    "members": "સભ્યો",
+    "collections": "માસિક સંગ્રહ",
+    "loans": "લોન",
+    "fines": "દંડ",
+    "reports": "અહેવાલ",
+    "whatsapp": "વ્હોટ્સએપ",
+    "settings": "સેટિંગ્સ",
+    "logout": "લૉગ આઉટ"
+  },
+  "common": {
+    "save": "સાચવો",
+    "cancel": "રદ કરો",
+    "edit": "સંપાદિત કરો",
+    "delete": "કાઢો",
+    "add": "ઉમેરો",
+    "search": "શોધો",
+    "loading": "લોડ થઈ રહ્યું છે...",
+    "no_records": "કોઈ રેકોર્ડ મળ્યો નથી",
+    "cash_only": "રોકડ જ",
+    "payment_mode": "ચૂકવણીનો પ્રકાર"
+  },
+  "members": {
+    "title": "સભ્યો",
+    "add": "નવો સભ્ય ઉમેરો",
+    "member_id": "સભ્ય ID",
+    "name": "પૂરું નામ",
+    "mobile": "મોબાઇલ",
+    "whatsapp": "વ્હોટ્સએપ",
+    "joining_date": "જોડાવવાની તારીખ",
+    "status": "સ્થિતિ",
+    "active": "સક્રિય",
+    "inactive": "નિષ્ક્રિય"
+  },
+  "collections": {
+    "title": "માસિક સંગ્રહ રજિસ્ટર",
+    "monthly_amount": "માસિક રકમ",
+    "fine": "દંડ",
+    "loan_given": "આપેલ લોન",
+    "loan_submit": "લોન જમા",
+    "remaining_loan": "બાકી લોન",
+    "total_amount": "કુલ રકમ",
+    "cash_received": "પ્રાપ્ત રોકડ",
+    "payment_status": "ચૂકવણી સ્થિતિ",
+    "payment_date": "ચૂકવણી તારીખ",
+    "paid": "ચૂકવ્યું",
+    "partial": "આંશિક",
+    "pending": "બાકી"
+  },
+  "dashboard": {
+    "title": "ડેશબોર્ડ",
+    "active_members": "સક્રિય સભ્યો",
+    "total_collected": "કુલ સંગ્રહ",
+    "total_pending": "કુલ બાકી",
+    "loan_outstanding": "બાકી લોન"
+  }
+}

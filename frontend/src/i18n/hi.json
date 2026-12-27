@@ -1,0 +1,60 @@
+{
+  "app_name": "समाज सोसाइटी",
+  "nav": {
+    "dashboard": "डैशबोर्ड",
+    "members": "सदस्य",
+    "collections": "मासिक संग्रह",
+    "loans": "ऋण",
+    "fines": "जुर्माना",
+    "reports": "रिपोर्ट",
+    "whatsapp": "व्हाट्सएप",
+    "settings": "सेटिंग्स",
+    "logout": "लॉग आउट"
+  },
+  "common": {
+    "save": "सहेजें",
+    "cancel": "रद्द करें",
+    "edit": "संपादित करें",
+    "delete": "हटाएं",
+    "add": "जोड़ें",
+    "search": "खोजें",
+    "loading": "लोड हो रहा है...",
+    "no_records": "कोई रिकॉर्ड नहीं मिला",
+    "cash_only": "केवल नकद",
+    "payment_mode": "भुगतान का तरीका"
+  },
+  "members": {
+    "title": "सदस्य",
+    "add": "नया सदस्य जोड़ें",
+    "member_id": "सदस्य आईडी",
+    "name": "पूरा नाम",
+    "mobile": "मोबाइल",
+    "whatsapp": "व्हाट्सएप",
+    "joining_date": "शामिल होने की तारीख",
+    "status": "स्थिति",
+    "active": "सक्रिय",
+    "inactive": "निष्क्रिय"
+  },
+  "collections": {
+    "title": "मासिक संग्रह रजिस्टर",
+    "monthly_amount": "मासिक राशि",
+    "fine": "जुर्माना",
+    "loan_given": "दिया गया ऋण",
+    "loan_submit": "ऋण जमा",
+    "remaining_loan": "शेष ऋण",
+    "total_amount": "कुल राशि",
+    "cash_received": "प्राप्त नकद",
+    "payment_status": "भुगतान स्थिति",
+    "payment_date": "भुगतान तारीख",
+    "paid": "भुगतान हो गया",
+    "partial": "आंशिक",
+    "pending": "लंबित"
+  },
+  "dashboard": {
+    "title": "डैशबोर्ड",
+    "active_members": "सक्रिय सदस्य",
+    "total_collected": "कुल संग्रह",
+    "total_pending": "कुल लंबित",
+    "loan_outstanding": "बकाया ऋण"
+  }
+}

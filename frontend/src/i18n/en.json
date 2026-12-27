@@ -1,0 +1,60 @@
+{
+  "app_name": "Samaj Society",
+  "nav": {
+    "dashboard": "Dashboard",
+    "members": "Members",
+    "collections": "Monthly Collections",
+    "loans": "Loans",
+    "fines": "Fines",
+    "reports": "Reports",
+    "whatsapp": "WhatsApp",
+    "settings": "Settings",
+    "logout": "Logout"
+  },
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "delete": "Delete",
+    "add": "Add",
+    "search": "Search",
+    "loading": "Loading...",
+    "no_records": "No records found",
+    "cash_only": "CASH ONLY",
+    "payment_mode": "Payment Mode"
+  },
+  "members": {
+    "title": "Members",
+    "add": "Add Member",
+    "member_id": "Member ID",
+    "name": "Full Name",
+    "mobile": "Mobile",
+    "whatsapp": "WhatsApp",
+    "joining_date": "Joining Date",
+    "status": "Status",
+    "active": "Active",
+    "inactive": "Inactive"
+  },
+  "collections": {
+    "title": "Monthly Collection Register",
+    "monthly_amount": "Monthly Amount",
+    "fine": "Fine",
+    "loan_given": "Loan Given",
+    "loan_submit": "Loan Submit",
+    "remaining_loan": "Remaining Loan",
+    "total_amount": "Total Amount",
+    "cash_received": "Cash Received",
+    "payment_status": "Payment Status",
+    "payment_date": "Payment Date",
+    "paid": "Paid",
+    "partial": "Partial",
+    "pending": "Pending"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "active_members": "Active Members",
+    "total_collected": "Total Collected",
+    "total_pending": "Total Pending",
+    "loan_outstanding": "Loan Outstanding"
+  }
+}

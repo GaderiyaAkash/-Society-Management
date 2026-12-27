@@ -1,0 +1,126 @@
+.monthly-register { }
+
+.period-selector .selector-row {
+  display: flex;
+  gap: var(--spacing-lg);
+  align-items: flex-end;
+}
+
+.period-selector .form-group {
+  margin-bottom: 0;
+  flex: 1;
+}
+
+.selector-btn {
+  flex: 0 0 auto;
+}
+
+/* Summary Row */
+.summary-row {
+  display: flex;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-lg);
+  flex-wrap: wrap;
+}
+
+.summary-item {
+  flex: 1;
+  min-width: 120px;
+  background: white;
+  border-radius: var(--radius-md);
+  padding: var(--spacing-md);
+  box-shadow: var(--shadow-sm);
+  text-align: center;
+}
+
+.summary-label {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--gray-600);
+  margin-bottom: var(--spacing-xs);
+}
+
+.summary-value {
+  display: block;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--primary-navy);
+}
+
+.summary-item.text-success .summary-value { color: var(--success); }
+.summary-item.text-danger  .summary-value { color: var(--danger); }
+
+/* Table Card */
+.table-card {
+  padding: 0;
+  overflow: hidden;
+}
+
+/* Register Table */
+.register-table th, .register-table td {
+  white-space: nowrap;
+  font-size: 0.875rem;
+}
+
+.register-table .member-name {
+  min-width: 150px;
+  white-space: normal;
+  font-weight: 500;
+}
+
+.register-table .member-code {
+  font-family: monospace;
+  font-weight: 600;
+  color: var(--primary-navy);
+}
+
+.register-table .amount {
+  text-align: right;
+  font-family: 'Courier New', monospace;
+}
+
+.register-table .font-bold {
+  font-weight: 700;
+}
+
+/* Row colouring by status */
+.row-paid   { background-color: rgba(40, 167, 69, 0.05); }
+.row-partial { background-color: rgba(255, 193, 7, 0.08); }
+.row-pending { background-color: rgba(220, 53, 69, 0.05); }
+
+/* Totals row */
+.totals-row {
+  background-color: var(--primary-navy) !important;
+  color: white !important;
+}
+
+.totals-row td {
+  color: white;
+  font-size: 0.9rem;
+}
+
+/* Empty state */
+.empty-state {
+  text-align: center;
+  padding: var(--spacing-2xl);
+  color: var(--gray-600);
+}
+
+@media (max-width: 768px) {
+  .period-selector .selector-row {
+    flex-direction: column;
+  }
+
+  .summary-row {
+    gap: var(--spacing-xs);
+  }
+
+  .summary-item {
+    min-width: 100px;
+    padding: var(--spacing-sm);
+  }
+
+  .summary-value {
+    font-size: 0.95rem;
+  }
+}
