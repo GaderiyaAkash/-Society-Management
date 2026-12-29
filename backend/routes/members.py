@@ -4,12 +4,29 @@ Member Management Routes
 from flask import Blueprint, request, jsonify, current_app
 from flask_login import login_required, current_user
 from models import db, Member, AuditLog
+from sqlalchemy import or_
 from datetime import datetime, date
 import logging
 
 logger = logging.getLogger(__name__)
 
 bp = Blueprint('members', __name__, url_prefix='/api/members')
+
+
+def find_duplicate_contact(mobile, whatsapp_number, exclude_member_id=None):
+    numbers = {number for number in (mobile, whatsapp_number) if number}
+    if not numbers:
+        return None
+
+    query = Member.query.filter(
+        or_(
+            Member.mobile.in_(numbers),
+            Member.whatsapp_number.in_(numbers),
+        )
+    )
+    if exclude_member_id is not None:
+        query = query.filter(Member.id != exclude_member_id)
+    return query.first()
 
 
 @bp.route('/', methods=['GET'])
@@ -117,6 +134,7 @@ def add_member():
         # Validate required fields
         full_name = data.get('full_name', '').strip()
         mobile = data.get('mobile', '').strip()
+        whatsapp_number = data.get('whatsapp_number', '').strip() or mobile
         
         if not full_name:
             return jsonify({'error': 'Member name is required'}), 400
@@ -124,10 +142,10 @@ def add_member():
         if not mobile:
             return jsonify({'error': 'Mobile number is required'}), 400
         
-        # Check if mobile already exists
-        existing = Member.query.filter_by(mobile=mobile).first()
-        if existing:
-            return jsonify({'error': 'Mobile number already registered'}), 400
+        if find_duplicate_contact(mobile, whatsapp_number):
+            return jsonify({
+                'error': 'Mobile or WhatsApp number is already registered to another member'
+            }), 400
         
         # Generate member ID
         member_id = generate_member_id()
@@ -137,7 +155,7 @@ def add_member():
             member_id=member_id,
             full_name=full_name,
             mobile=mobile,
-            whatsapp_number=data.get('whatsapp_number', mobile),
+            whatsapp_number=whatsapp_number,
             address=data.get('address', ''),
             city=data.get('city', ''),
             state=data.get('state', 'Gujarat'),
@@ -190,10 +208,21 @@ def update_member(member_id):
         
         # Update fields
         old_values = f'Name: {member.full_name}, Mobile: {member.mobile}'
+        mobile = data.get('mobile', member.mobile).strip()
+        whatsapp_number = data.get('whatsapp_number', member.whatsapp_number)
+        whatsapp_number = whatsapp_number.strip() if whatsapp_number else ''
+
+        if not mobile:
+            return jsonify({'error': 'Mobile number is required'}), 400
+
+        if find_duplicate_contact(mobile, whatsapp_number, exclude_member_id=member.id):
+            return jsonify({
+                'error': 'Mobile or WhatsApp number is already registered to another member'
+            }), 400
         
         member.full_name = data.get('full_name', member.full_name)
-        member.mobile = data.get('mobile', member.mobile)
-        member.whatsapp_number = data.get('whatsapp_number', member.whatsapp_number)
+        member.mobile = mobile
+        member.whatsapp_number = whatsapp_number or None
         member.address = data.get('address', member.address)
         member.city = data.get('city', member.city)
         member.state = data.get('state', member.state)
