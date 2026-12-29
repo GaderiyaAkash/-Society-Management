@@ -5,6 +5,7 @@ import os
 import logging
 from datetime import date
 import bcrypt
+from sqlalchemy import MetaData
 from flask import Flask, current_app, jsonify, request, send_from_directory
 from flask_cors import CORS
 from flask_login import LoginManager
@@ -77,6 +78,7 @@ def initialize_demo_database(app):
         raise RuntimeError('DEMO_ADMIN_PASSWORD must be set in demo mode.')
 
     with app.app_context():
+        migrate_demo_mobile_uniqueness()
         db.create_all()
 
         admin = AdminUser.query.filter_by(username='demo').first()
@@ -155,6 +157,61 @@ def initialize_demo_database(app):
             ])
 
         db.session.commit()
+
+
+def migrate_demo_mobile_uniqueness():
+    """Remove the legacy SQLite unique index on member mobile numbers."""
+    with db.engine.connect() as connection:
+        if not connection.exec_driver_sql(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='members'"
+        ).first():
+            return
+
+        indexes = connection.exec_driver_sql("PRAGMA index_list('members')").fetchall()
+        unique_mobile_index = None
+        for index in indexes:
+            if not index[2]:
+                continue
+            columns = connection.exec_driver_sql(
+                f"PRAGMA index_info('{index[1]}')"
+            ).fetchall()
+            if [column[2] for column in columns] == ['mobile']:
+                unique_mobile_index = index[1]
+                break
+
+        if not unique_mobile_index:
+            return
+
+        connection.commit()
+        connection.exec_driver_sql('PRAGMA foreign_keys=OFF')
+        connection.commit()
+        try:
+            with connection.begin():
+                migration_metadata = MetaData()
+                AdminUser.__table__.to_metadata(migration_metadata)
+                temp_table = Member.__table__.to_metadata(
+                    migration_metadata,
+                    name='members_shared_mobile',
+                )
+                temp_table.create(connection)
+                columns = ', '.join(
+                    connection.dialect.identifier_preparer.quote(column.name)
+                    for column in Member.__table__.columns
+                )
+                connection.exec_driver_sql(
+                    f'INSERT INTO members_shared_mobile ({columns}) '
+                    f'SELECT {columns} FROM members'
+                )
+                connection.exec_driver_sql('DROP TABLE members')
+                connection.exec_driver_sql(
+                    'ALTER TABLE members_shared_mobile RENAME TO members'
+                )
+            logger.info('Migrated demo database to allow shared member mobile numbers')
+        finally:
+            if connection.in_transaction():
+                connection.rollback()
+            connection.exec_driver_sql('PRAGMA foreign_keys=ON')
+            connection.commit()
 
 
 def create_app(config_name='development'):

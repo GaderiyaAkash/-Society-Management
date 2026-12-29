@@ -64,6 +64,8 @@ A complete, modern, professional and responsive website for managing Indian Sama
 mysql -u root -p < database/schema.sql
 ```
 
+Members may share mobile or WhatsApp numbers across multiple member IDs. For an existing MySQL database created before this change, back up the database and apply `database/migrations/allow_shared_member_mobile_numbers.sql` once to remove the old unique mobile index.
+
 ### 2. Backend Setup
 
 ```bash

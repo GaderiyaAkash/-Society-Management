@@ -49,7 +49,7 @@ CREATE TABLE members (
     id INT AUTO_INCREMENT PRIMARY KEY,
     member_id VARCHAR(20) UNIQUE NOT NULL,
     full_name VARCHAR(100) NOT NULL,
-    mobile VARCHAR(15) UNIQUE NOT NULL,
+    mobile VARCHAR(15) NOT NULL,
     whatsapp_number VARCHAR(15),
     address TEXT,
     city VARCHAR(100),

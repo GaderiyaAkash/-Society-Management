@@ -58,7 +58,7 @@ class Member(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     member_id = db.Column(db.String(20), unique=True, nullable=False)
     full_name = db.Column(db.String(100), nullable=False)
-    mobile = db.Column(db.String(15), unique=True, nullable=False)
+    mobile = db.Column(db.String(15), nullable=False)
     whatsapp_number = db.Column(db.String(15))
     address = db.Column(db.Text)
     city = db.Column(db.String(100))

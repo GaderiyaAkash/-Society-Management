@@ -4,29 +4,12 @@ Member Management Routes
 from flask import Blueprint, request, jsonify, current_app
 from flask_login import login_required, current_user
 from models import db, Member, AuditLog
-from sqlalchemy import or_
 from datetime import datetime, date
 import logging
 
 logger = logging.getLogger(__name__)
 
 bp = Blueprint('members', __name__, url_prefix='/api/members')
-
-
-def find_duplicate_contact(mobile, whatsapp_number, exclude_member_id=None):
-    numbers = {number for number in (mobile, whatsapp_number) if number}
-    if not numbers:
-        return None
-
-    query = Member.query.filter(
-        or_(
-            Member.mobile.in_(numbers),
-            Member.whatsapp_number.in_(numbers),
-        )
-    )
-    if exclude_member_id is not None:
-        query = query.filter(Member.id != exclude_member_id)
-    return query.first()
 
 
 @bp.route('/', methods=['GET'])
@@ -142,11 +125,6 @@ def add_member():
         if not mobile:
             return jsonify({'error': 'Mobile number is required'}), 400
         
-        if find_duplicate_contact(mobile, whatsapp_number):
-            return jsonify({
-                'error': 'Mobile or WhatsApp number is already registered to another member'
-            }), 400
-        
         # Generate member ID
         member_id = generate_member_id()
         
@@ -214,11 +192,6 @@ def update_member(member_id):
 
         if not mobile:
             return jsonify({'error': 'Mobile number is required'}), 400
-
-        if find_duplicate_contact(mobile, whatsapp_number, exclude_member_id=member.id):
-            return jsonify({
-                'error': 'Mobile or WhatsApp number is already registered to another member'
-            }), 400
         
         member.full_name = data.get('full_name', member.full_name)
         member.mobile = mobile
