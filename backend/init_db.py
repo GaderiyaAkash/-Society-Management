@@ -41,7 +41,6 @@ with app.app_context():
             society_name_gu='સમાજ સોસાયટી',
             monthly_amount=1000.00,
             collection_due_date=10,
-            reminder_date=9,
             timezone='Asia/Kolkata',
             language_default='hi',
         )

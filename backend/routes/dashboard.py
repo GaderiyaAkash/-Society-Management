@@ -3,8 +3,7 @@ Admin Dashboard Routes
 """
 from flask import Blueprint, jsonify, current_app
 from flask_login import login_required
-from models import db, Member, MonthlyCollection, LoanTransaction, WhatsAppLog
-from datetime import datetime, date
+from datetime import datetime
 from dateutil.relativedelta import relativedelta
 import logging
 
@@ -32,22 +31,11 @@ def get_dashboard_summary():
             month_data = current_app.calculation_service.calculate_monthly_summary(target_date.month, target_date.year)
             monthly_trends.append(month_data)
         
-        # Recent WhatsApp activity
-        recent_whatsapp = WhatsAppLog.query.order_by(WhatsAppLog.created_at.desc()).limit(10).all()
-        whatsapp_logs = [{
-            'id': log.id,
-            'member_id': log.member_id,
-            'message_type': log.message_type,
-            'status': log.status,
-            'created_at': log.created_at.isoformat() if log.created_at else None
-        } for log in recent_whatsapp]
-        
         return jsonify({
             'success': True,
             'society_summary': summary,
             'current_month': current_month_summary,
-            'monthly_trends': monthly_trends,
-            'recent_whatsapp': whatsapp_logs
+            'monthly_trends': monthly_trends
         }), 200
         
     except Exception as e:

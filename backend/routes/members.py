@@ -47,7 +47,6 @@ def get_all_members():
                 'member_id': member.member_id,
                 'full_name': member.full_name,
                 'mobile': member.mobile,
-                'whatsapp_number': member.whatsapp_number,
                 'address': member.address,
                 'city': member.city,
                 'state': member.state,
@@ -89,7 +88,6 @@ def get_member(member_id):
                 'member_id': member.member_id,
                 'full_name': member.full_name,
                 'mobile': member.mobile,
-                'whatsapp_number': member.whatsapp_number,
                 'address': member.address,
                 'city': member.city,
                 'state': member.state,
@@ -117,7 +115,6 @@ def add_member():
         # Validate required fields
         full_name = data.get('full_name', '').strip()
         mobile = data.get('mobile', '').strip()
-        whatsapp_number = data.get('whatsapp_number', '').strip() or mobile
         
         if not full_name:
             return jsonify({'error': 'Member name is required'}), 400
@@ -133,7 +130,6 @@ def add_member():
             member_id=member_id,
             full_name=full_name,
             mobile=mobile,
-            whatsapp_number=whatsapp_number,
             address=data.get('address', ''),
             city=data.get('city', ''),
             state=data.get('state', 'Gujarat'),
@@ -187,15 +183,12 @@ def update_member(member_id):
         # Update fields
         old_values = f'Name: {member.full_name}, Mobile: {member.mobile}'
         mobile = data.get('mobile', member.mobile).strip()
-        whatsapp_number = data.get('whatsapp_number', member.whatsapp_number)
-        whatsapp_number = whatsapp_number.strip() if whatsapp_number else ''
 
         if not mobile:
             return jsonify({'error': 'Mobile number is required'}), 400
         
         member.full_name = data.get('full_name', member.full_name)
         member.mobile = mobile
-        member.whatsapp_number = whatsapp_number or None
         member.address = data.get('address', member.address)
         member.city = data.get('city', member.city)
         member.state = data.get('state', member.state)

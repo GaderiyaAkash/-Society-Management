@@ -5,7 +5,7 @@ import { toast } from 'react-toastify';
 import './Members.css';
 
 const EMPTY_FORM = {
-  full_name: '', mobile: '', whatsapp_number: '',
+  full_name: '', mobile: '',
   address: '', city: '', state: 'Gujarat', pincode: '',
   aadhar_number: '', joining_date: new Date().toISOString().split('T')[0],
 };
@@ -28,7 +28,6 @@ const MemberForm = () => {
           setForm({
             full_name: m.full_name || '',
             mobile: m.mobile || '',
-            whatsapp_number: m.whatsapp_number || '',
             address: m.address || '',
             city: m.city || '',
             state: m.state || 'Gujarat',
@@ -47,8 +46,6 @@ const MemberForm = () => {
     if (!form.full_name.trim()) e.full_name = 'Name is required';
     if (!form.mobile.trim()) e.mobile = 'Mobile is required';
     else if (!/^[6-9]\d{9}$/.test(form.mobile)) e.mobile = 'Enter valid 10-digit mobile';
-    if (form.whatsapp_number && !/^[6-9]\d{9}$/.test(form.whatsapp_number))
-      e.whatsapp_number = 'Enter valid WhatsApp number';
     if (!form.joining_date) e.joining_date = 'Joining date is required';
     return e;
   };
@@ -106,14 +103,6 @@ const MemberForm = () => {
               <input name="mobile" className={`form-control ${errors.mobile ? 'error' : ''}`}
                 value={form.mobile} onChange={handleChange} placeholder="10-digit mobile" maxLength={10} />
               {errors.mobile && <p className="form-error">{errors.mobile}</p>}
-            </div>
-
-            {/* WhatsApp */}
-            <div className="form-group">
-              <label className="form-label">WhatsApp Number</label>
-              <input name="whatsapp_number" className={`form-control ${errors.whatsapp_number ? 'error' : ''}`}
-                value={form.whatsapp_number} onChange={handleChange} placeholder="Same as mobile if same" maxLength={10} />
-              {errors.whatsapp_number && <p className="form-error">{errors.whatsapp_number}</p>}
             </div>
 
             {/* Joining Date */}

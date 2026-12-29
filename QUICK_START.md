@@ -4,7 +4,6 @@
 - Python 3.8+
 - MySQL 5.7+
 - Node.js 14+ (for frontend)
-- WhatsApp Business Account (optional, for WhatsApp features)
 
 ## Step 1: Database Setup (5 minutes)
 
@@ -93,14 +92,13 @@ Backend will start at: **http://localhost:5000**
 - Contact information
 - Monthly amount (default: ₹1,000)
 - Collection due date (default: 10th)
-- Reminder date (default: 9th)
 
 ### 3. Add Members
 - Go to Members section
 - Click "Add New Member"
 - Fill in details (name, mobile, address)
 - Member ID is auto-generated (MEM001, MEM002, etc.)
-- Mobile number must be unique
+- Mobile numbers may be shared by multiple member IDs
 
 ## Step 5: Monthly Collection Workflow
 
@@ -108,7 +106,6 @@ Backend will start at: **http://localhost:5000**
 The system automatically runs every 9th of the month:
 
 1. **9:00 AM IST**: Creates monthly collection records for all active members
-2. **10:00 AM IST**: Sends WhatsApp reminders to all members
 
 ### Manual Process (Admin Dashboard)
 
@@ -127,7 +124,6 @@ The system automatically runs every 9th of the month:
 4. Click Save
 5. System automatically:
    - Updates payment status
-   - Sends WhatsApp confirmation (if configured)
 
 #### Add Fine
 1. Find member in monthly register
@@ -141,42 +137,7 @@ The system automatically runs every 9th of the month:
 3. Enter repayment amount
 4. System updates remaining loan automatically
 
-## Step 6: WhatsApp Integration (Optional)
-
-### Get WhatsApp Business API Credentials
-
-1. Go to [Meta for Developers](https://developers.facebook.com/)
-2. Create a Business App
-3. Add WhatsApp Product
-4. Get credentials:
-   - Access Token
-   - Phone Number ID
-   - Business Account ID
-
-### Configure in System
-
-**Option 1: Environment Variables**
-```env
-# Add to backend/.env
-WHATSAPP_ACCESS_TOKEN=your_token_here
-WHATSAPP_PHONE_NUMBER_ID=your_phone_id_here
-WHATSAPP_BUSINESS_ID=your_business_id_here
-```
-
-**Option 2: Admin Dashboard**
-1. Go to Settings → WhatsApp Configuration
-2. Enter credentials
-3. Click Save
-4. Test by sending a message
-
-### WhatsApp Features
-- ✅ Automatic payment reminders (9th of month)
-- ✅ Automatic payment confirmations
-- ✅ Manual message sending
-- ✅ Delivery status tracking
-- ✅ Retry failed messages
-
-## Step 7: Testing the System
+## Step 6: Testing the System
 
 ### Test Monthly Collection Creation
 1. Go to Collections → Manual Creation
@@ -189,7 +150,6 @@ WHATSAPP_BUSINESS_ID=your_business_id_here
 2. Record payment for a member
 3. Check:
    - Payment status updated
-   - WhatsApp confirmation sent (if configured)
    - Audit log created
 
 ### Test Reports
@@ -275,14 +235,6 @@ Dashboard shows:
 # Check MySQL service is running
 ```
 
-### WhatsApp not working
-```bash
-# Verify credentials in .env or admin settings
-# Check phone number format (must include 91)
-# Review WhatsApp logs in dashboard
-# Ensure WhatsApp Business Account is active
-```
-
 ### Scheduler not running
 ```bash
 # Scheduler starts with Flask app
@@ -299,8 +251,7 @@ Dashboard shows:
 3. ✅ Set FLASK_ENV=production
 4. ✅ Configure HTTPS
 5. ✅ Set up database backups
-6. ✅ Configure WhatsApp properly
-7. ✅ Test all features thoroughly
+6. ✅ Test all features thoroughly
 
 ### Database Backup
 ```bash
@@ -313,22 +264,20 @@ mysqldump -u root -p samaj_society > backup_$(date +%Y%m%d).sql
 For issues or questions:
 1. Check application logs in `backend/logs/`
 2. Review audit logs in database
-3. Check WhatsApp logs for message issues
 4. Review this documentation
 
 ## Next Steps
 
 1. ✅ Complete initial setup
 2. ✅ Add society members
-3. ✅ Configure WhatsApp (optional)
-4. ✅ Test monthly collection workflow
-5. ✅ Set up committee members for homepage
-6. ✅ Add announcements and events
-7. ✅ Train admin users
-8. ✅ Go live!
+3. ✅ Test monthly collection workflow
+4. ✅ Set up committee members for homepage
+5. ✅ Add announcements and events
+6. ✅ Train admin users
+7. ✅ Go live!
 
 ---
 
 **System Ready!** 🎉
 
-You can now manage your society's monthly collections, loans, fines, and member data efficiently with automatic WhatsApp notifications!
+You can now manage your society's monthly collections, loans, fines, and member data efficiently.

@@ -5,7 +5,6 @@
 - **Mobile**: Expo / React Native for iOS and Android
 - **Backend**: Python Flask
 - **Database**: MySQL
-- **WhatsApp**: Meta WhatsApp Cloud API
 - **Scheduler**: APScheduler
 - **Authentication**: Flask-Login sessions and signed mobile bearer tokens
 
@@ -23,10 +22,8 @@ samaj-society/
 │   │   ├── loans.py                # Loan management
 │   │   ├── fines.py                # Fine management
 │   │   ├── reports.py              # Financial reports
-│   │   └── whatsapp.py             # WhatsApp integration
 │   ├── services/
 │   │   ├── scheduler.py            # Monthly auto-collection scheduler
-│   │   ├── whatsapp_service.py     # WhatsApp Business API
 │   │   └── calculation_service.py  # Financial calculations
 │   ├── utils/
 │   │   ├── validators.py           # Input validation
@@ -79,9 +76,8 @@ samaj-society/
 4. Member management
 5. Monthly collection register
 6. Automatic monthly scheduler
-7. WhatsApp integration
-8. Loan management
-9. Fine management
-10. Financial reports
-11. Frontend UI components
-12. Multi-language support
+7. Loan management
+8. Fine management
+9. Financial reports
+10. Frontend UI components
+11. Multi-language support

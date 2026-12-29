@@ -34,17 +34,8 @@ class Config:
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = 'Lax'
     
-    # WhatsApp Business Cloud API
-    WHATSAPP_ACCESS_TOKEN = os.getenv('WHATSAPP_ACCESS_TOKEN', '')
-    WHATSAPP_PHONE_NUMBER_ID = os.getenv('WHATSAPP_PHONE_NUMBER_ID', '')
-    WHATSAPP_BUSINESS_ID = os.getenv('WHATSAPP_BUSINESS_ID', '')
-    WHATSAPP_API_VERSION = 'v18.0'
-    WHATSAPP_API_URL = f'https://graph.facebook.com/{WHATSAPP_API_VERSION}'
-    
     # Scheduler
     SCHEDULER_TIMEZONE = 'Asia/Kolkata'
-    MONTHLY_REMINDER_DAY = 9  # 9th of every month
-    MONTHLY_REMINDER_HOUR = 9  # 9 AM IST
     COLLECTION_DUE_DAY = 10  # 10th of every month
     
     # Society Settings

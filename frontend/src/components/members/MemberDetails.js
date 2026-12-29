@@ -49,7 +49,6 @@ const MemberDetails = () => {
           <div className="info-list">
             <InfoRow label="Member ID" value={member.member_id} />
             <InfoRow label="Mobile"    value={member.mobile} />
-            <InfoRow label="WhatsApp"  value={member.whatsapp_number || '-'} />
             <InfoRow label="Address"   value={[member.address, member.city, member.state, member.pincode].filter(Boolean).join(', ') || '-'} />
             <InfoRow label="Joining Date" value={member.joining_date || '-'} />
           </div>

@@ -28,21 +28,17 @@ CREATE TABLE society_settings (
     logo_path VARCHAR(255),
     monthly_amount DECIMAL(10,2) DEFAULT 1000.00,
     collection_due_date INT DEFAULT 10,
-    reminder_date INT DEFAULT 9,
     address TEXT,
     contact_number VARCHAR(15),
     email VARCHAR(100),
-    whatsapp_business_id VARCHAR(100),
-    whatsapp_access_token VARCHAR(500),
-    whatsapp_phone_number_id VARCHAR(100),
     timezone VARCHAR(50) DEFAULT 'Asia/Kolkata',
     language_default ENUM('en', 'hi', 'gu') DEFAULT 'hi',
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
 -- Insert default settings
-INSERT INTO society_settings (society_name, society_name_hi, society_name_gu, monthly_amount, collection_due_date, reminder_date)
-VALUES ('Samaj Society', 'समाज सोसाइटी', 'સમાજ સોસાયટી', 1000.00, 10, 9);
+INSERT INTO society_settings (society_name, society_name_hi, society_name_gu, monthly_amount, collection_due_date)
+VALUES ('Samaj Society', 'समाज सोसाइटी', 'સમાજ સોસાયટી', 1000.00, 10);
 
 -- Members Table
 CREATE TABLE members (
@@ -50,7 +46,6 @@ CREATE TABLE members (
     member_id VARCHAR(20) UNIQUE NOT NULL,
     full_name VARCHAR(100) NOT NULL,
     mobile VARCHAR(15) NOT NULL,
-    whatsapp_number VARCHAR(15),
     address TEXT,
     city VARCHAR(100),
     state VARCHAR(100) DEFAULT 'Gujarat',
@@ -84,10 +79,6 @@ CREATE TABLE monthly_collections (
     payment_date DATE NULL,
     payment_mode VARCHAR(20) DEFAULT 'CASH',
     remarks TEXT,
-    reminder_sent BOOLEAN DEFAULT FALSE,
-    reminder_sent_date TIMESTAMP NULL,
-    confirmation_sent BOOLEAN DEFAULT FALSE,
-    confirmation_sent_date TIMESTAMP NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     recorded_by INT,
@@ -148,28 +139,6 @@ CREATE TABLE fine_records (
     INDEX idx_is_paid (is_paid),
     FOREIGN KEY (member_id) REFERENCES members(id) ON DELETE CASCADE,
     FOREIGN KEY (recorded_by) REFERENCES admin_users(id)
-) ENGINE=InnoDB;
-
--- WhatsApp Notification Logs Table
-CREATE TABLE whatsapp_logs (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    member_id INT NOT NULL,
-    message_type ENUM('reminder', 'confirmation', 'general') NOT NULL,
-    message_content TEXT NOT NULL,
-    whatsapp_number VARCHAR(15) NOT NULL,
-    collection_month INT,
-    collection_year INT,
-    status ENUM('sent', 'failed', 'pending') DEFAULT 'pending',
-    whatsapp_message_id VARCHAR(100),
-    error_message TEXT,
-    sent_at TIMESTAMP NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    retry_count INT DEFAULT 0,
-    INDEX idx_member_id (member_id),
-    INDEX idx_status (status),
-    INDEX idx_message_type (message_type),
-    INDEX idx_sent_at (sent_at),
-    FOREIGN KEY (member_id) REFERENCES members(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 -- Audit Logs Table

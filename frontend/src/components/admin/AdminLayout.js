@@ -22,7 +22,6 @@ const AdminLayout = () => {
     { to: '/admin/loans',       icon: '🏦', label: 'Loans' },
     { to: '/admin/fines',       icon: '⚠️',  label: 'Fines' },
     { to: '/admin/reports',     icon: '📈', label: 'Reports' },
-    { to: '/admin/whatsapp',    icon: '📱', label: 'WhatsApp Logs' },
     { to: '/admin/settings',    icon: '⚙️',  label: 'Settings' },
   ];
 

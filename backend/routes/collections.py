@@ -4,7 +4,7 @@ MOST IMPORTANT MODULE - Handles the monthly collection register
 """
 from flask import Blueprint, request, jsonify, current_app
 from flask_login import login_required, current_user
-from models import db, MonthlyCollection, Member, LoanTransaction, WhatsAppLog, AuditLog, SocietySettings
+from models import db, MonthlyCollection, Member, LoanTransaction, AuditLog, SocietySettings
 from datetime import datetime, date
 from sqlalchemy import and_
 import logging
@@ -57,9 +57,7 @@ def get_monthly_register(month, year):
                 'payment_status': collection.payment_status,
                 'payment_date': collection.payment_date.isoformat() if collection.payment_date else None,
                 'payment_mode': collection.payment_mode,
-                'remarks': collection.remarks,
-                'reminder_sent': collection.reminder_sent,
-                'confirmation_sent': collection.confirmation_sent
+                'remarks': collection.remarks
             })
         
         # Calculate summary
@@ -83,7 +81,7 @@ def get_monthly_register(month, year):
 def record_payment():
     """
     Record cash payment received from member
-    Automatically updates payment status and sends WhatsApp confirmation
+    Automatically updates payment status
     """
     try:
         data = request.get_json()
@@ -109,7 +107,6 @@ def record_payment():
             return jsonify({'error': 'Member not found'}), 404
         
         # Update collection record
-        old_cash_received = float(collection.cash_received)
         collection.cash_received = cash_received
         collection.payment_date = datetime.strptime(payment_date, '%Y-%m-%d').date() if payment_date else date.today()
         collection.remarks = remarks
@@ -138,17 +135,12 @@ def record_payment():
         
         db.session.commit()
         
-        # Send WhatsApp confirmation if cash was received
-        if cash_received > old_cash_received and current_app.whatsapp_service:
-            send_payment_confirmation_whatsapp(collection, member)
-        
         logger.info(f"Payment recorded for member {member.member_id}: ₹{cash_received}")
         
         return jsonify({
             'success': True,
             'message': 'Payment recorded successfully',
-            'payment_status': collection.payment_status,
-            'confirmation_sent': collection.confirmation_sent
+            'payment_status': collection.payment_status
         }), 200
         
     except Exception as e:
@@ -325,73 +317,3 @@ def create_month_collections():
     except Exception as e:
         logger.error(f"Error creating month collections: {str(e)}")
         return jsonify({'error': 'Failed to create collections'}), 500
-
-
-def send_payment_confirmation_whatsapp(collection, member):
-    """
-    Send WhatsApp payment confirmation message
-    Called automatically after payment is recorded
-    """
-    try:
-        if not current_app.whatsapp_service:
-            logger.warning("WhatsApp service not configured")
-            return
-        
-        # Get society settings for language
-        settings = SocietySettings.query.first()
-        language = settings.language_default if settings else 'hi'
-        
-        # Get month name
-        from services.whatsapp_service import get_month_name_hindi, get_month_name_english, get_month_name_gujarati
-        
-        if language == 'hi':
-            month_name = get_month_name_hindi(collection.collection_month)
-        elif language == 'gu':
-            month_name = get_month_name_gujarati(collection.collection_month)
-        else:
-            month_name = get_month_name_english(collection.collection_month)
-        
-        # Format payment date
-        payment_date = collection.payment_date.strftime('%d-%m-%Y') if collection.payment_date else datetime.now().strftime('%d-%m-%Y')
-        
-        # Generate message
-        message = current_app.whatsapp_service.get_payment_confirmation_message(
-            member.full_name,
-            float(collection.cash_received),
-            f'{month_name} {collection.collection_year}',
-            payment_date,
-            language
-        )
-        
-        # Get WhatsApp number
-        whatsapp_number = member.whatsapp_number or member.mobile
-        
-        # Send message
-        success, message_id, error = current_app.whatsapp_service.send_text_message(whatsapp_number, message)
-        
-        # Log the message
-        log = WhatsAppLog(
-            member_id=member.id,
-            message_type='confirmation',
-            message_content=message,
-            whatsapp_number=whatsapp_number,
-            collection_month=collection.collection_month,
-            collection_year=collection.collection_year,
-            status='sent' if success else 'failed',
-            whatsapp_message_id=message_id,
-            error_message=error,
-            sent_at=datetime.now() if success else None
-        )
-        db.session.add(log)
-        
-        # Update collection
-        if success:
-            collection.confirmation_sent = True
-            collection.confirmation_sent_date = datetime.now()
-        
-        db.session.commit()
-        
-        logger.info(f"Payment confirmation {'sent' if success else 'failed'} to member {member.member_id}")
-        
-    except Exception as e:
-        logger.error(f"Error sending payment confirmation: {str(e)}")

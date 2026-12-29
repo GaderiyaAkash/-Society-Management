@@ -161,35 +161,6 @@ const Dashboard = () => {
           </div>
         </div>
 
-        {/* Recent WhatsApp Activity */}
-        <div className="card whatsapp-card">
-          <div className="card-header">📱 Recent WhatsApp Activity</div>
-          {summary?.recent_whatsapp?.length > 0 ? (
-            <div className="activity-list">
-              {summary.recent_whatsapp.slice(0, 8).map((log) => (
-                <div key={log.id} className="activity-item">
-                  <span className={`activity-dot dot-${log.status}`} />
-                  <div className="activity-body">
-                    <span className="activity-type">{log.message_type}</span>
-                    <span className={`badge badge-${log.status === 'sent' ? 'success' : 'danger'}`}>
-                      {log.status}
-                    </span>
-                  </div>
-                  <span className="activity-time">
-                    {log.created_at ? new Date(log.created_at).toLocaleDateString('en-IN') : ''}
-                  </span>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="text-muted" style={{ padding: '1rem' }}>No recent activity</p>
-          )}
-          <div className="card-footer-actions">
-            <Link to="/admin/whatsapp" className="btn btn-outline btn-sm">
-              View All Logs
-            </Link>
-          </div>
-        </div>
       </div>
 
       {/* Quick Actions */}
@@ -215,10 +186,6 @@ const Dashboard = () => {
           <Link to="/admin/reports" className="quick-action">
             <span className="quick-icon">📈</span>
             <span>View Reports</span>
-          </Link>
-          <Link to="/admin/whatsapp" className="quick-action">
-            <span className="quick-icon">📱</span>
-            <span>Send Message</span>
           </Link>
         </div>
       </div>

@@ -82,13 +82,6 @@ export const reportsAPI = {
   getPendingPayments: () => apiClient.get('/reports/pending-payments'),
 };
 
-// ==================== WHATSAPP API ====================
-export const whatsappAPI = {
-  getLogs: (params) => apiClient.get('/whatsapp/logs', { params }),
-  sendCustomMessage: (data) => apiClient.post('/whatsapp/send-custom', data),
-  retryMessage: (logId) => apiClient.post(`/whatsapp/retry/${logId}`),
-};
-
 // ==================== PUBLIC API ====================
 export const publicAPI = {
   getSocietyInfo: () => apiClient.get('/public/society-info'),

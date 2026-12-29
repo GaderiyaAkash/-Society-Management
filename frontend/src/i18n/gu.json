@@ -7,7 +7,6 @@
     "loans": "લોન",
     "fines": "દંડ",
     "reports": "અહેવાલ",
-    "whatsapp": "વ્હોટ્સએપ",
     "settings": "સેટિંગ્સ",
     "logout": "લૉગ આઉટ"
   },
@@ -29,7 +28,6 @@
     "member_id": "સભ્ય ID",
     "name": "પૂરું નામ",
     "mobile": "મોબાઇલ",
-    "whatsapp": "વ્હોટ્સએપ",
     "joining_date": "જોડાવવાની તારીખ",
     "status": "સ્થિતિ",
     "active": "સક્રિય",

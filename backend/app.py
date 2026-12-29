@@ -13,7 +13,6 @@ from itsdangerous import BadSignature, URLSafeTimedSerializer
 from config import config
 from models import db, AdminUser, Member, MonthlyCollection, SocietySettings
 from services.scheduler import MonthlyCollectionScheduler
-from services.whatsapp_service import WhatsAppService
 from services.calculation_service import CalculationService
 
 # Configure logging
@@ -78,6 +77,7 @@ def initialize_demo_database(app):
         raise RuntimeError('DEMO_ADMIN_PASSWORD must be set in demo mode.')
 
     with app.app_context():
+        migrate_demo_whatsapp_data()
         migrate_demo_mobile_uniqueness()
         db.create_all()
 
@@ -103,7 +103,6 @@ def initialize_demo_database(app):
                 society_name_gu='સમાજ સોસાયટી ડેમો',
                 monthly_amount=1000.00,
                 collection_due_date=10,
-                reminder_date=9,
                 timezone='Asia/Kolkata',
                 language_default='hi',
             ))
@@ -214,6 +213,47 @@ def migrate_demo_mobile_uniqueness():
             connection.commit()
 
 
+def migrate_demo_whatsapp_data():
+    """Remove legacy WhatsApp data from the demo SQLite database."""
+    with db.engine.begin() as connection:
+        tables = {
+            row[0] for row in connection.exec_driver_sql(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            )
+        }
+        if 'whatsapp_logs' in tables:
+            connection.exec_driver_sql('DROP TABLE whatsapp_logs')
+
+        legacy_columns = {
+            'members': ('whatsapp_number',),
+            'society_settings': (
+                'reminder_date',
+                'whatsapp_business_id',
+                'whatsapp_access_token',
+                'whatsapp_phone_number_id',
+            ),
+            'monthly_collections': (
+                'reminder_sent',
+                'reminder_sent_date',
+                'confirmation_sent',
+                'confirmation_sent_date',
+            ),
+        }
+        for table, columns in legacy_columns.items():
+            if table not in tables:
+                continue
+            existing_columns = {
+                row[1] for row in connection.exec_driver_sql(
+                    f'PRAGMA table_info("{table}")'
+                )
+            }
+            for column in columns:
+                if column in existing_columns:
+                    connection.exec_driver_sql(
+                        f'ALTER TABLE "{table}" DROP COLUMN "{column}"'
+                    )
+
+
 def create_app(config_name='development'):
     """Application factory"""
     
@@ -236,14 +276,11 @@ def create_app(config_name='development'):
     # Initialize services
     app.calculation_service = CalculationService(db)
     
-    # Initialize WhatsApp service (will be configured from database settings)
-    app.whatsapp_service = None
-    
     # Initialize scheduler
-    app.scheduler = MonthlyCollectionScheduler(app, db, app.whatsapp_service)
+    app.scheduler = MonthlyCollectionScheduler(app, db)
     
     # Register blueprints
-    from routes import auth, members, collections, loans, fines, reports, whatsapp, dashboard, homepage, reports_export
+    from routes import auth, members, collections, loans, fines, reports, dashboard, homepage, reports_export
     from routes import settings as settings_routes
     
     app.register_blueprint(auth.bp)
@@ -253,7 +290,6 @@ def create_app(config_name='development'):
     app.register_blueprint(fines.bp)
     app.register_blueprint(reports.bp)
     app.register_blueprint(reports_export.bp)
-    app.register_blueprint(whatsapp.bp)
     app.register_blueprint(dashboard.bp)
     app.register_blueprint(homepage.bp)
     app.register_blueprint(settings_routes.bp)
@@ -297,22 +333,6 @@ def create_app(config_name='development'):
     if app.config['DEMO_MODE']:
         initialize_demo_database(app)
 
-    # Initialize WhatsApp service from database settings
-    if not app.config['DEMO_MODE']:
-        with app.app_context():
-            try:
-                soc_settings = SocietySettings.query.first()
-                if soc_settings and soc_settings.whatsapp_access_token and soc_settings.whatsapp_phone_number_id:
-                    app.whatsapp_service = WhatsAppService(
-                        soc_settings.whatsapp_access_token,
-                        soc_settings.whatsapp_phone_number_id
-                    )
-                    logger.info("WhatsApp service initialized")
-                else:
-                    logger.warning("WhatsApp not configured in database settings")
-            except Exception as e:
-                logger.error(f"Error initializing WhatsApp service: {str(e)}")
-    
     # Start scheduler
     if not app.config['DEMO_MODE']:
         try:

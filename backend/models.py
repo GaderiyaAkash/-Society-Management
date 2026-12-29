@@ -39,13 +39,9 @@ class SocietySettings(db.Model):
     logo_path = db.Column(db.String(255))
     monthly_amount = db.Column(db.Numeric(10, 2), default=1000.00)
     collection_due_date = db.Column(db.Integer, default=10)
-    reminder_date = db.Column(db.Integer, default=9)
     address = db.Column(db.Text)
     contact_number = db.Column(db.String(15))
     email = db.Column(db.String(100))
-    whatsapp_business_id = db.Column(db.String(100))
-    whatsapp_access_token = db.Column(db.String(500))
-    whatsapp_phone_number_id = db.Column(db.String(100))
     timezone = db.Column(db.String(50), default='Asia/Kolkata')
     language_default = db.Column(db.Enum('en', 'hi', 'gu'), default='hi')
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
@@ -59,7 +55,6 @@ class Member(db.Model):
     member_id = db.Column(db.String(20), unique=True, nullable=False)
     full_name = db.Column(db.String(100), nullable=False)
     mobile = db.Column(db.String(15), nullable=False)
-    whatsapp_number = db.Column(db.String(15))
     address = db.Column(db.Text)
     city = db.Column(db.String(100))
     state = db.Column(db.String(100), default='Gujarat')
@@ -76,7 +71,6 @@ class Member(db.Model):
     collections = db.relationship('MonthlyCollection', backref='member', lazy='dynamic', cascade='all, delete-orphan')
     loans = db.relationship('LoanTransaction', backref='member', lazy='dynamic', cascade='all, delete-orphan')
     fines = db.relationship('FineRecord', backref='member', lazy='dynamic', cascade='all, delete-orphan')
-    whatsapp_logs = db.relationship('WhatsAppLog', backref='member', lazy='dynamic', cascade='all, delete-orphan')
     loan_contributions = db.relationship(
         'LoanContributor',
         foreign_keys='LoanContributor.lender_member_id',
@@ -104,10 +98,6 @@ class MonthlyCollection(db.Model):
     payment_date = db.Column(db.Date)
     payment_mode = db.Column(db.String(20), default='CASH')
     remarks = db.Column(db.Text)
-    reminder_sent = db.Column(db.Boolean, default=False)
-    reminder_sent_date = db.Column(db.DateTime)
-    confirmation_sent = db.Column(db.Boolean, default=False)
-    confirmation_sent_date = db.Column(db.DateTime)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     recorded_by = db.Column(db.Integer, db.ForeignKey('admin_users.id'))
@@ -205,28 +195,6 @@ class FineRecord(db.Model):
     
     def __repr__(self):
         return f'<Fine {self.fine_month}/{self.fine_year} - ₹{self.fine_amount}>'
-
-
-class WhatsAppLog(db.Model):
-    """WhatsApp notification logs"""
-    __tablename__ = 'whatsapp_logs'
-    
-    id = db.Column(db.Integer, primary_key=True)
-    member_id = db.Column(db.Integer, db.ForeignKey('members.id', ondelete='CASCADE'), nullable=False)
-    message_type = db.Column(db.Enum('reminder', 'confirmation', 'general'), nullable=False)
-    message_content = db.Column(db.Text, nullable=False)
-    whatsapp_number = db.Column(db.String(15), nullable=False)
-    collection_month = db.Column(db.Integer)
-    collection_year = db.Column(db.Integer)
-    status = db.Column(db.Enum('sent', 'failed', 'pending'), default='pending')
-    whatsapp_message_id = db.Column(db.String(100))
-    error_message = db.Column(db.Text)
-    sent_at = db.Column(db.DateTime)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    retry_count = db.Column(db.Integer, default=0)
-    
-    def __repr__(self):
-        return f'<WhatsAppLog {self.message_type} - {self.status}>'
 
 
 class AuditLog(db.Model):

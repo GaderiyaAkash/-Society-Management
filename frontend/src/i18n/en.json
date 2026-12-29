@@ -7,7 +7,6 @@
     "loans": "Loans",
     "fines": "Fines",
     "reports": "Reports",
-    "whatsapp": "WhatsApp",
     "settings": "Settings",
     "logout": "Logout"
   },
@@ -29,7 +28,6 @@
     "member_id": "Member ID",
     "name": "Full Name",
     "mobile": "Mobile",
-    "whatsapp": "WhatsApp",
     "joining_date": "Joining Date",
     "status": "Status",
     "active": "Active",

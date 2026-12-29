@@ -126,7 +126,6 @@ const MemberList = () => {
                   <th>Member ID</th>
                   <th>Name</th>
                   <th>Mobile</th>
-                  <th>WhatsApp</th>
                   <th>Joining Date</th>
                   <th>Total Paid</th>
                   <th>Pending</th>
@@ -142,7 +141,6 @@ const MemberList = () => {
                     <td className="member-code">{m.member_id}</td>
                     <td className="font-bold">{m.full_name}</td>
                     <td>{m.mobile}</td>
-                    <td>{m.whatsapp_number || '-'}</td>
                     <td>{m.joining_date || '-'}</td>
                     <td className="text-success">{formatCurrency(m.total_paid || 0)}</td>
                     <td className={m.total_pending > 0 ? 'text-danger' : ''}>
@@ -213,7 +211,7 @@ const MemberList = () => {
             <div className="modal-body">
               <p>
                 Delete {deleteTarget.full_name} ({deleteTarget.member_id}) and all linked
-                collection, loan, fine, and WhatsApp history? This cannot be undone.
+                collection, loan, and fine history? This cannot be undone.
               </p>
               <div className="confirm-actions">
                 <button className="btn btn-outline" onClick={() => setDeleteTarget(null)}>Cancel</button>

@@ -1,10 +1,6 @@
-"""
-Automatic Monthly Collection Scheduler Service
-Runs on the 9th of every month to create collection records and send reminders
-"""
+"""Automatic monthly collection scheduler service."""
 import logging
-from datetime import datetime, date
-from dateutil.relativedelta import relativedelta
+from datetime import datetime
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
 import pytz
@@ -15,10 +11,9 @@ logger = logging.getLogger(__name__)
 class MonthlyCollectionScheduler:
     """Scheduler for automatic monthly collection management"""
     
-    def __init__(self, app, db, whatsapp_service):
+    def __init__(self, app, db):
         self.app = app
         self.db = db
-        self.whatsapp_service = whatsapp_service
         self.scheduler = BackgroundScheduler(timezone=pytz.timezone('Asia/Kolkata'))
         self.is_running = False
     
@@ -39,20 +34,6 @@ class MonthlyCollectionScheduler:
             ),
             id='monthly_collection_creation',
             name='Create Monthly Collections',
-            replace_existing=True
-        )
-        
-        # Schedule WhatsApp reminders on 9th of every month at 10 AM IST
-        self.scheduler.add_job(
-            func=self.send_monthly_reminders,
-            trigger=CronTrigger(
-                day=9,
-                hour=10,
-                minute=0,
-                timezone='Asia/Kolkata'
-            ),
-            id='monthly_reminder_sending',
-            name='Send Monthly WhatsApp Reminders',
             replace_existing=True
         )
         
@@ -120,9 +101,7 @@ class MonthlyCollectionScheduler:
                         loan_repayment=0.00,
                         cash_received=0.00,
                         payment_status='pending',
-                        payment_mode='CASH',
-                        reminder_sent=False,
-                        confirmation_sent=False
+                        payment_mode='CASH'
                     )
                     
                     self.db.session.add(collection)
@@ -136,116 +115,6 @@ class MonthlyCollectionScheduler:
             except Exception as e:
                 self.db.session.rollback()
                 logger.error(f"Error creating monthly collections: {str(e)}", exc_info=True)
-    
-    def send_monthly_reminders(self):
-        """
-        Send WhatsApp reminders to all members with pending payments
-        Runs automatically on the 9th of every month
-        """
-        with self.app.app_context():
-            try:
-                from models import Member, MonthlyCollection, WhatsAppLog, SocietySettings
-                from services.whatsapp_service import get_month_name_hindi, get_month_name_english, get_month_name_gujarati
-                
-                now = datetime.now(pytz.timezone('Asia/Kolkata'))
-                current_month = now.month
-                current_year = now.year
-                
-                logger.info(f"Starting monthly reminder sending for {current_month}/{current_year}")
-                
-                # Get society settings
-                settings = SocietySettings.query.first()
-                if not settings:
-                    logger.error("Society settings not found")
-                    return
-                
-                # Check if WhatsApp is configured
-                if not settings.whatsapp_access_token or not settings.whatsapp_phone_number_id:
-                    logger.warning("WhatsApp not configured. Skipping reminder sending.")
-                    return
-                
-                # Initialize WhatsApp service
-                from services.whatsapp_service import WhatsAppService
-                wa_service = WhatsAppService(
-                    settings.whatsapp_access_token,
-                    settings.whatsapp_phone_number_id
-                )
-                
-                # Get all pending collections for current month
-                pending_collections = MonthlyCollection.query.filter_by(
-                    collection_month=current_month,
-                    collection_year=current_year,
-                    payment_status='pending',
-                    reminder_sent=False
-                ).join(Member).filter(Member.is_active == True).all()
-                
-                sent_count = 0
-                failed_count = 0
-                
-                for collection in pending_collections:
-                    member = collection.member
-                    
-                    # Get WhatsApp number
-                    whatsapp_number = member.whatsapp_number or member.mobile
-                    
-                    if not whatsapp_number or not wa_service.validate_phone_number(whatsapp_number):
-                        logger.warning(f"Invalid WhatsApp number for member {member.member_id}")
-                        failed_count += 1
-                        continue
-                    
-                    # Get month name in preferred language
-                    language = settings.language_default
-                    if language == 'hi':
-                        month_name = get_month_name_hindi(current_month)
-                    elif language == 'gu':
-                        month_name = get_month_name_gujarati(current_month)
-                    else:
-                        month_name = get_month_name_english(current_month)
-                    
-                    # Generate reminder message
-                    message = wa_service.get_monthly_reminder_message(
-                        member.full_name,
-                        month_name,
-                        current_year,
-                        float(collection.monthly_amount),
-                        language
-                    )
-                    
-                    # Send WhatsApp message
-                    success, message_id, error = wa_service.send_text_message(whatsapp_number, message)
-                    
-                    # Log the message
-                    log = WhatsAppLog(
-                        member_id=member.id,
-                        message_type='reminder',
-                        message_content=message,
-                        whatsapp_number=whatsapp_number,
-                        collection_month=current_month,
-                        collection_year=current_year,
-                        status='sent' if success else 'failed',
-                        whatsapp_message_id=message_id,
-                        error_message=error,
-                        sent_at=datetime.now() if success else None
-                    )
-                    self.db.session.add(log)
-                    
-                    # Update collection record
-                    if success:
-                        collection.reminder_sent = True
-                        collection.reminder_sent_date = datetime.now()
-                        sent_count += 1
-                        logger.info(f"Reminder sent to member {member.member_id}")
-                    else:
-                        failed_count += 1
-                        logger.error(f"Failed to send reminder to member {member.member_id}: {error}")
-                
-                self.db.session.commit()
-                
-                logger.info(f"Monthly reminder sending completed. Sent: {sent_count}, Failed: {failed_count}")
-                
-            except Exception as e:
-                self.db.session.rollback()
-                logger.error(f"Error sending monthly reminders: {str(e)}", exc_info=True)
     
     def manual_trigger_collection_creation(self, month: int = None, year: int = None):
         """

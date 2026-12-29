@@ -23,7 +23,7 @@ const PaymentModal = ({ row, month, year, onClose, onSuccess }) => {
         payment_date: paymentDate,
         remarks,
       });
-      toast.success('Payment recorded. WhatsApp confirmation sent!');
+      toast.success('Payment recorded successfully');
       onSuccess();
     } catch (err) {
       toast.error(err.response?.data?.error || 'Failed to record payment');
@@ -158,7 +158,7 @@ const PaymentModal = ({ row, month, year, onClose, onSuccess }) => {
                 onClick={handlePaymentSave}
                 disabled={loading}
               >
-                {loading ? 'Saving...' : 'Save Payment & Send WhatsApp Confirmation'}
+                {loading ? 'Saving...' : 'Save Payment'}
               </button>
             </div>
           )}

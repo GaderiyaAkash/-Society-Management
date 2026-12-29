@@ -17,7 +17,6 @@ import MonthlyRegister from './components/collections/MonthlyRegister';
 import LoanManagement from './components/loans/LoanManagement';
 import FineManagement from './components/fines/FineManagement';
 import Reports from './components/reports/Reports';
-import WhatsAppLogs from './components/whatsapp/WhatsAppLogs';
 import Settings from './components/admin/Settings';
 
 // Context
@@ -45,7 +44,6 @@ function App() {
               <Route path="loans" element={<LoanManagement />} />
               <Route path="fines" element={<FineManagement />} />
               <Route path="reports" element={<Reports />} />
-              <Route path="whatsapp" element={<WhatsAppLogs />} />
               <Route path="settings" element={<Settings />} />
             </Route>
 
