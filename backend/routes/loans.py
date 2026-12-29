@@ -3,8 +3,9 @@ Loan Management Routes
 """
 from flask import Blueprint, request, jsonify, current_app
 from flask_login import login_required, current_user
-from models import db, LoanTransaction, Member, AuditLog
+from models import db, LoanContributor, LoanTransaction, Member, AuditLog
 from datetime import datetime, date
+import math
 import logging
 
 logger = logging.getLogger(__name__)
@@ -18,18 +19,42 @@ def give_loan():
     """Record loan given to member"""
     try:
         data = request.get_json()
-        member_id = data.get('member_id')
-        amount = float(data.get('amount', 0))
+        try:
+            member_id = int(data.get('member_id') or 0)
+            amount = float(data.get('amount', 0))
+        except (TypeError, ValueError):
+            return jsonify({'error': 'Invalid loan details'}), 400
+
         transaction_date = data.get('transaction_date')
         description = data.get('description', '')
+        lender_member_ids = data.get('lender_member_ids', [])
         
-        if not member_id or amount <= 0:
+        if not member_id or not math.isfinite(amount) or amount <= 0:
             return jsonify({'error': 'Invalid loan details'}), 400
+
+        if not isinstance(lender_member_ids, list) or any(
+            not isinstance(lender_id, int) or isinstance(lender_id, bool)
+            for lender_id in lender_member_ids
+        ):
+            return jsonify({'error': 'Lender member IDs must be a list of member IDs'}), 400
+
+        if len(set(lender_member_ids)) != len(lender_member_ids):
+            return jsonify({'error': 'A lender can only be selected once'}), 400
+
+        if member_id in lender_member_ids:
+            return jsonify({'error': 'The borrower cannot be listed as their own lender'}), 400
         
         # Check if member exists
         member = Member.query.get(member_id)
         if not member:
             return jsonify({'error': 'Member not found'}), 404
+
+        lenders = Member.query.filter(
+            Member.id.in_(lender_member_ids),
+            Member.is_active.is_(True),
+        ).all() if lender_member_ids else []
+        if len(lenders) != len(lender_member_ids):
+            return jsonify({'error': 'One or more selected lenders are not active members'}), 400
         
         # Create loan transaction
         loan = LoanTransaction(
@@ -41,15 +66,25 @@ def give_loan():
             payment_mode='CASH',
             recorded_by=current_user.id
         )
-        
         db.session.add(loan)
+        db.session.flush()
+        db.session.add_all([
+            LoanContributor(
+                loan_transaction_id=loan.id,
+                lender_member_id=lender.id,
+            )
+            for lender in lenders
+        ])
         
         # Create audit log
         audit = AuditLog(
             admin_id=current_user.id,
             action_type='loan_given',
             table_name='loan_transactions',
-            new_value=f'Member: {member.member_id}, Amount: ₹{amount}',
+            new_value=(
+                f'Member: {member.member_id}, Amount: ₹{amount}, '
+                f'Lenders: {", ".join(lender.member_id for lender in lenders) or "Society"}'
+            ),
             ip_address=request.remote_addr
         )
         db.session.add(audit)
@@ -82,7 +117,12 @@ def get_member_loans(member_id):
             'amount': float(loan.amount),
             'transaction_date': loan.transaction_date.isoformat(),
             'description': loan.description,
-            'payment_mode': loan.payment_mode
+            'payment_mode': loan.payment_mode,
+            'lenders': [{
+                'member_id': contributor.lender.id,
+                'member_code': contributor.lender.member_id,
+                'full_name': contributor.lender.full_name,
+            } for contributor in loan.contributors]
         } for loan in loans]
         
         # Get balance

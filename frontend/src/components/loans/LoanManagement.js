@@ -14,6 +14,7 @@ const LoanManagement = () => {
     amount: '',
     transaction_date: now.toISOString().slice(0, 10),
     description: '',
+    lender_member_ids: [],
   });
   const [submitting, setSubmitting] = useState(false);
 
@@ -78,9 +79,16 @@ const LoanManagement = () => {
         amount: parseFloat(form.amount),
         transaction_date: form.transaction_date,
         description: form.description,
+        lender_member_ids: form.lender_member_ids,
       });
       toast.success('Loan recorded successfully');
-      setForm({ member_id: '', amount: '', transaction_date: now.toISOString().slice(0, 10), description: '' });
+      setForm({
+        member_id: '',
+        amount: '',
+        transaction_date: now.toISOString().slice(0, 10),
+        description: '',
+        lender_member_ids: [],
+      });
       fetchOutstanding();
       if (selectedMember === form.member_id) fetchMemberLoans(selectedMember);
     } catch (err) {
@@ -122,7 +130,16 @@ const LoanManagement = () => {
               <select
                 className="form-control"
                 value={form.member_id}
-                onChange={(e) => setForm({ ...form, member_id: e.target.value })}
+                onChange={(e) => {
+                  const borrowerId = e.target.value;
+                  setForm((current) => ({
+                    ...current,
+                    member_id: borrowerId,
+                    lender_member_ids: current.lender_member_ids.filter(
+                      (id) => String(id) !== borrowerId
+                    ),
+                  }));
+                }}
                 required
               >
                 <option value="">Select member...</option>
@@ -132,6 +149,37 @@ const LoanManagement = () => {
                   </option>
                 ))}
               </select>
+            </div>
+            <div className="form-group">
+              <label className="form-label">Lenders (optional)</label>
+              <p className="text-muted">
+                Select the society members providing this loan. Repayments are tracked as the borrower's combined balance.
+              </p>
+              <div className="loan-contributors-list">
+                {!form.member_id ? (
+                  <span className="text-muted">Select a borrower to choose other members.</span>
+                ) : members.filter((m) => String(m.id) !== String(form.member_id)).length === 0 ? (
+                  <span className="text-muted">Select a borrower to choose other members.</span>
+                ) : (
+                  members
+                    .filter((m) => String(m.id) !== String(form.member_id))
+                    .map((m) => (
+                      <label className="loan-contributor-option" key={m.id}>
+                        <input
+                          type="checkbox"
+                          checked={form.lender_member_ids.includes(m.id)}
+                          onChange={() => setForm((current) => ({
+                            ...current,
+                            lender_member_ids: current.lender_member_ids.includes(m.id)
+                              ? current.lender_member_ids.filter((id) => id !== m.id)
+                              : [...current.lender_member_ids, m.id],
+                          }))}
+                        />
+                        <span>{m.member_id} — {m.full_name}</span>
+                      </label>
+                    ))
+                )}
+              </div>
             </div>
             <div className="form-row">
               <div className="form-group">
@@ -260,6 +308,7 @@ const LoanManagement = () => {
                     <th>Date</th>
                     <th>Type</th>
                     <th>Amount</th>
+                    <th>Lenders</th>
                     <th>Description</th>
                     <th>Mode</th>
                   </tr>
@@ -274,6 +323,7 @@ const LoanManagement = () => {
                         </span>
                       </td>
                       <td className="currency">{formatCurrency(l.amount)}</td>
+                      <td>{l.lenders?.map((lender) => `${lender.member_code} — ${lender.full_name}`).join(', ') || '-'}</td>
                       <td>{l.description || '-'}</td>
                       <td>{l.payment_mode || '-'}</td>
                     </tr>

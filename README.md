@@ -10,6 +10,7 @@ A complete, modern, professional and responsive website for managing Indian Sama
 - **Automatic Monthly Scheduler**: Auto-creates collection records on the 9th of every month
 - **WhatsApp Integration**: Automatic payment reminders and payment confirmations
 - **Loan Management**: Track loans given and repayments with automatic balance calculation
+- **Shared Loan Funding**: Record which society members contribute to a borrower's loan; repayments remain tracked against the borrower's combined balance
 - **Fine Management**: Record and track fines with monthly integration
 - **Financial Reports**: Comprehensive daily, monthly, and yearly reports with PDF/Excel export
 
@@ -64,7 +65,7 @@ A complete, modern, professional and responsive website for managing Indian Sama
 mysql -u root -p < database/schema.sql
 ```
 
-Members may share mobile or WhatsApp numbers across multiple member IDs. For an existing MySQL database created before this change, back up the database and apply `database/migrations/allow_shared_member_mobile_numbers.sql` once to remove the old unique mobile index.
+Members may share mobile or WhatsApp numbers across multiple member IDs. For an existing MySQL database, back it up and apply the relevant scripts in `database/migrations/` once: `allow_shared_member_mobile_numbers.sql` removes the old unique mobile index, and `add_loan_contributors.sql` creates the shared-loan lender table.
 
 ### 2. Backend Setup
 

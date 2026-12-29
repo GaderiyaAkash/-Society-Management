@@ -77,6 +77,12 @@ class Member(db.Model):
     loans = db.relationship('LoanTransaction', backref='member', lazy='dynamic', cascade='all, delete-orphan')
     fines = db.relationship('FineRecord', backref='member', lazy='dynamic', cascade='all, delete-orphan')
     whatsapp_logs = db.relationship('WhatsAppLog', backref='member', lazy='dynamic', cascade='all, delete-orphan')
+    loan_contributions = db.relationship(
+        'LoanContributor',
+        foreign_keys='LoanContributor.lender_member_id',
+        back_populates='lender',
+        cascade='all, delete-orphan',
+    )
     
     def __repr__(self):
         return f'<Member {self.member_id} - {self.full_name}>'
@@ -137,9 +143,48 @@ class LoanTransaction(db.Model):
     receipt_number = db.Column(db.String(50))
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     recorded_by = db.Column(db.Integer, db.ForeignKey('admin_users.id'))
+    contributors = db.relationship(
+        'LoanContributor',
+        back_populates='loan_transaction',
+        cascade='all, delete-orphan',
+    )
     
     def __repr__(self):
         return f'<LoanTransaction {self.transaction_type} - ₹{self.amount}>'
+
+
+class LoanContributor(db.Model):
+    """Society members who contribute to a borrower's loan."""
+    __tablename__ = 'loan_contributors'
+
+    id = db.Column(db.Integer, primary_key=True)
+    loan_transaction_id = db.Column(
+        db.Integer,
+        db.ForeignKey('loan_transactions.id', ondelete='CASCADE'),
+        nullable=False,
+    )
+    lender_member_id = db.Column(
+        db.Integer,
+        db.ForeignKey('members.id', ondelete='CASCADE'),
+        nullable=False,
+    )
+    loan_transaction = db.relationship(
+        'LoanTransaction',
+        back_populates='contributors',
+    )
+    lender = db.relationship(
+        'Member',
+        foreign_keys=[lender_member_id],
+        back_populates='loan_contributions',
+    )
+
+    __table_args__ = (
+        db.UniqueConstraint(
+            'loan_transaction_id',
+            'lender_member_id',
+            name='unique_loan_contributor',
+        ),
+    )
 
 
 class FineRecord(db.Model):
