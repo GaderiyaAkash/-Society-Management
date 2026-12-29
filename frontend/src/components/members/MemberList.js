@@ -1,15 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { membersAPI, formatCurrency } from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
 import { toast } from 'react-toastify';
 import './Members.css';
 
 const MemberList = () => {
+  const { user } = useAuth();
   const [members, setMembers]     = useState([]);
   const [loading, setLoading]     = useState(true);
   const [search, setSearch]       = useState('');
   const [filterActive, setFilter] = useState('all');
   const [confirmId, setConfirmId] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
 
   useEffect(() => { fetchMembers(); }, []);
 
@@ -41,6 +44,20 @@ const MemberList = () => {
       toast.error('Failed to change status');
     } finally {
       setConfirmId(null);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+
+    try {
+      await membersAPI.delete(deleteTarget.id);
+      setMembers((prev) => prev.filter((member) => member.id !== deleteTarget.id));
+      toast.success('Member and linked records deleted permanently');
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to delete member');
+    } finally {
+      setDeleteTarget(null);
     }
   };
 
@@ -149,6 +166,14 @@ const MemberList = () => {
                         >
                           {m.is_active ? 'Deactivate' : 'Activate'}
                         </button>
+                        {['super_admin', 'admin'].includes(user?.role) && (
+                          <button
+                            className="btn btn-danger btn-sm"
+                            onClick={() => setDeleteTarget(m)}
+                          >
+                            Delete
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -172,6 +197,27 @@ const MemberList = () => {
               <div className="confirm-actions">
                 <button className="btn btn-outline" onClick={() => setConfirmId(null)}>Cancel</button>
                 <button className="btn btn-primary" onClick={() => handleToggle(confirmId)}>Confirm</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {deleteTarget && (
+        <div className="modal-overlay" onClick={() => setDeleteTarget(null)}>
+          <div className="modal confirm-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3>Delete Member Permanently?</h3>
+              <button className="modal-close" onClick={() => setDeleteTarget(null)}>✕</button>
+            </div>
+            <div className="modal-body">
+              <p>
+                Delete {deleteTarget.full_name} ({deleteTarget.member_id}) and all linked
+                collection, loan, fine, and WhatsApp history? This cannot be undone.
+              </p>
+              <div className="confirm-actions">
+                <button className="btn btn-outline" onClick={() => setDeleteTarget(null)}>Cancel</button>
+                <button className="btn btn-danger" onClick={handleDelete}>Delete Permanently</button>
               </div>
             </div>
           </div>

@@ -42,6 +42,7 @@ export const membersAPI = {
   getById: (id) => apiClient.get(`/members/${id}`),
   create: (data) => apiClient.post('/members/add', data),
   update: (id, data) => apiClient.put(`/members/${id}`, data),
+  delete: (id) => apiClient.delete(`/members/${id}`),
   toggleStatus: (id) => apiClient.post(`/members/${id}/toggle-status`),
 };
 

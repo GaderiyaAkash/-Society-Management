@@ -258,6 +258,42 @@ def update_member(member_id):
         return jsonify({'error': 'Failed to update member'}), 500
 
 
+@bp.route('/<int:member_id>', methods=['DELETE'])
+@login_required
+def delete_member(member_id):
+    """Permanently delete a member and their linked records."""
+    if current_user.role not in ('super_admin', 'admin'):
+        return jsonify({'error': 'Permission denied'}), 403
+
+    try:
+        member = Member.query.get(member_id)
+        if not member:
+            return jsonify({'error': 'Member not found'}), 404
+
+        deleted_member = f'Member: {member.full_name}, ID: {member.member_id}'
+        db.session.add(AuditLog(
+            admin_id=current_user.id,
+            action_type='member_deleted',
+            table_name='members',
+            record_id=member.id,
+            old_value=deleted_member,
+            ip_address=request.remote_addr
+        ))
+        db.session.delete(member)
+        db.session.commit()
+
+        logger.info(f"Member permanently deleted: {member.member_id}")
+        return jsonify({
+            'success': True,
+            'message': 'Member and linked records deleted permanently'
+        }), 200
+
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Error deleting member {member_id}: {str(e)}")
+        return jsonify({'error': 'Failed to delete member'}), 500
+
+
 @bp.route('/<int:member_id>/toggle-status', methods=['POST'])
 @login_required
 def toggle_member_status(member_id):
