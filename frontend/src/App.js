@@ -42,6 +42,7 @@ function App() {
               <Route path="members/:id" element={<MemberDetails />} />
               <Route path="collections" element={<MonthlyRegister />} />
               <Route path="loans" element={<LoanManagement />} />
+              <Route path="loan-repayment" element={<LoanManagement standalone />} />
               <Route path="fines" element={<FineManagement />} />
               <Route path="reports" element={<Reports />} />
               <Route path="settings" element={<Settings />} />

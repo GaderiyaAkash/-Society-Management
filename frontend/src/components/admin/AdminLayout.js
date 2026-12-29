@@ -20,6 +20,7 @@ const AdminLayout = () => {
     { to: '/admin/members',     icon: '👥', label: 'Members' },
     { to: '/admin/collections', icon: '💰', label: 'Monthly Collections' },
     { to: '/admin/loans',       icon: '🏦', label: 'Loans' },
+    { to: '/admin/loan-repayment', icon: '💸', label: 'Loan Repayment' },
     { to: '/admin/fines',       icon: '⚠️',  label: 'Fines' },
     { to: '/admin/reports',     icon: '📈', label: 'Reports' },
     { to: '/admin/settings',    icon: '⚙️',  label: 'Settings' },

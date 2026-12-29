@@ -3,9 +3,9 @@ import { loansAPI, membersAPI, formatCurrency, formatDate } from '../../services
 import { toast } from 'react-toastify';
 import './Loans.css';
 
-const LoanManagement = () => {
+const LoanManagement = ({ standalone = false }) => {
   const now = new Date();
-  const [tab, setTab] = useState('give'); // 'give' | 'outstanding' | 'member'
+  const [tab, setTab] = useState(standalone ? 'repay' : 'give');
   const [members, setMembers] = useState([]);
 
   // Give loan form
@@ -35,9 +35,10 @@ const LoanManagement = () => {
   const [loanBalance, setLoanBalance] = useState(null);
 
   useEffect(() => {
-    fetchMembers();
+    if (!standalone) fetchMembers();
     fetchOutstanding();
-  }, []);
+    setTab(standalone ? 'repay' : 'give');
+  }, [standalone]);
 
   const fetchMembers = async () => {
     try {
@@ -155,25 +156,29 @@ const LoanManagement = () => {
     <div className="loan-management">
       <div className="page-header">
         <div>
-          <h1>🏦 Loan Management</h1>
-          <p className="page-subtitle">Give loans and track repayments</p>
+          <h1>{standalone ? '💸 Loan Repayment' : '🏦 Loan Management'}</h1>
+          <p className="page-subtitle">
+            {standalone ? 'Record and track loan repayments' : 'Give loans and track repayments'}
+          </p>
         </div>
       </div>
 
-      <div className="tabs">
-        <button className={`tab ${tab === 'give' ? 'active' : ''}`} onClick={() => setTab('give')}>
-          Give Loan
-        </button>
-        <button className={`tab ${tab === 'repay' ? 'active' : ''}`} onClick={() => setTab('repay')}>
-          Repay Loan
-        </button>
-        <button className={`tab ${tab === 'outstanding' ? 'active' : ''}`} onClick={() => setTab('outstanding')}>
-          Outstanding Loans ({outstanding.length})
-        </button>
-        <button className={`tab ${tab === 'member' ? 'active' : ''}`} onClick={() => setTab('member')}>
-          Member Loan History
-        </button>
-      </div>
+      {!standalone && (
+        <div className="tabs">
+          <button className={`tab ${tab === 'give' ? 'active' : ''}`} onClick={() => setTab('give')}>
+            Give Loan
+          </button>
+          <button className={`tab ${tab === 'repay' ? 'active' : ''}`} onClick={() => setTab('repay')}>
+            Repay Loan
+          </button>
+          <button className={`tab ${tab === 'outstanding' ? 'active' : ''}`} onClick={() => setTab('outstanding')}>
+            Outstanding Loans ({outstanding.length})
+          </button>
+          <button className={`tab ${tab === 'member' ? 'active' : ''}`} onClick={() => setTab('member')}>
+            Member Loan History
+          </button>
+        </div>
+      )}
 
       {tab === 'give' && (
         <div className="card">
