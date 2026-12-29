@@ -10,7 +10,7 @@ A complete, modern, professional and responsive website for managing Indian Sama
 - **Automatic Monthly Scheduler**: Auto-creates collection records on the 9th of every month
 - **WhatsApp Integration**: Automatic payment reminders and payment confirmations
 - **Loan Management**: Track loans given and repayments with automatic balance calculation
-- **Shared Loan Funding**: Record which society members contribute to a borrower's loan; repayments remain tracked against the borrower's combined balance
+- **Shared Loan Funding**: Record which society members contribute to a borrower's loan, and record standalone repayments against the borrower's combined balance without changing monthly collections
 - **Fine Management**: Record and track fines with monthly integration
 - **Financial Reports**: Comprehensive daily, monthly, and yearly reports with PDF/Excel export
 

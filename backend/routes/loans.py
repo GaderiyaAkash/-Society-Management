@@ -104,6 +104,70 @@ def give_loan():
         return jsonify({'error': 'Failed to record loan'}), 500
 
 
+@bp.route('/repay-loan', methods=['POST'])
+@login_required
+def repay_loan():
+    """Record a loan repayment without changing monthly collections."""
+    try:
+        data = request.get_json()
+        try:
+            member_id = int(data.get('member_id') or 0)
+            amount = float(data.get('amount', 0))
+            transaction_date = (
+                datetime.strptime(data['transaction_date'], '%Y-%m-%d').date()
+                if data.get('transaction_date')
+                else date.today()
+            )
+        except (TypeError, ValueError):
+            return jsonify({'error': 'Invalid repayment details'}), 400
+
+        if not member_id or not math.isfinite(amount) or amount <= 0:
+            return jsonify({'error': 'Enter a valid member and repayment amount'}), 400
+
+        member = Member.query.get(member_id)
+        if not member:
+            return jsonify({'error': 'Member not found'}), 404
+
+        balance = current_app.calculation_service.calculate_member_loan_balance(member.id)
+        remaining_loan = balance['remaining_loan']
+        if remaining_loan <= 0:
+            return jsonify({'error': 'This member has no outstanding loan'}), 400
+        if amount > remaining_loan:
+            return jsonify({
+                'error': f'Repayment cannot exceed the outstanding balance of ₹{remaining_loan:.2f}'
+            }), 400
+
+        loan_transaction = LoanTransaction(
+            member_id=member.id,
+            transaction_type='loan_repayment',
+            amount=amount,
+            transaction_date=transaction_date,
+            description=data.get('description', ''),
+            payment_mode='CASH',
+            recorded_by=current_user.id,
+        )
+        db.session.add(loan_transaction)
+        db.session.add(AuditLog(
+            admin_id=current_user.id,
+            action_type='loan_repayment_recorded',
+            table_name='loan_transactions',
+            new_value=f'Member: {member.member_id}, Amount: ₹{amount}',
+            ip_address=request.remote_addr,
+        ))
+        db.session.commit()
+
+        return jsonify({
+            'success': True,
+            'message': 'Loan repayment recorded successfully',
+            'remaining_loan': remaining_loan - amount,
+        }), 201
+
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Error recording loan repayment: {str(e)}")
+        return jsonify({'error': 'Failed to record loan repayment'}), 500
+
+
 @bp.route('/member/<int:member_id>', methods=['GET'])
 @login_required
 def get_member_loans(member_id):
@@ -144,8 +208,8 @@ def get_member_loans(member_id):
 def get_outstanding_loans():
     """Get all members with outstanding loans"""
     try:
-        # Get all members with loans
-        members = Member.query.filter_by(is_active=True).all()
+        # Outstanding balances remain payable even after a member is deactivated.
+        members = Member.query.all()
         
         outstanding_list = []
         for member in members:

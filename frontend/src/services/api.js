@@ -58,6 +58,7 @@ export const collectionsAPI = {
 // ==================== LOANS API ====================
 export const loansAPI = {
   giveLoan: (data) => apiClient.post('/loans/give-loan', data),
+  repayLoan: (data) => apiClient.post('/loans/repay-loan', data),
   getMemberLoans: (memberId) => apiClient.get(`/loans/member/${memberId}`),
   getOutstandingLoans: () => apiClient.get('/loans/outstanding'),
 };

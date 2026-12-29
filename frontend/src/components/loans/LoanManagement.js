@@ -17,6 +17,13 @@ const LoanManagement = () => {
     lender_member_ids: [],
   });
   const [submitting, setSubmitting] = useState(false);
+  const [repaymentForm, setRepaymentForm] = useState({
+    member_id: '',
+    amount: '',
+    transaction_date: now.toISOString().slice(0, 10),
+    description: '',
+  });
+  const [repaymentSubmitting, setRepaymentSubmitting] = useState(false);
 
   // Outstanding loans
   const [outstanding, setOutstanding] = useState([]);
@@ -98,7 +105,51 @@ const LoanManagement = () => {
     }
   };
 
+  const handleRepayLoan = async (e) => {
+    e.preventDefault();
+    const amount = parseFloat(repaymentForm.amount);
+    const borrower = outstanding.find(
+      (loan) => String(loan.member_id) === String(repaymentForm.member_id)
+    );
+    if (!borrower || !Number.isFinite(amount) || amount <= 0) {
+      toast.error('Select a borrower and enter a valid repayment amount');
+      return;
+    }
+    if (amount > borrower.remaining_loan) {
+      toast.error('Repayment cannot exceed the outstanding loan balance');
+      return;
+    }
+
+    setRepaymentSubmitting(true);
+    try {
+      await loansAPI.repayLoan({
+        member_id: Number(repaymentForm.member_id),
+        amount,
+        transaction_date: repaymentForm.transaction_date,
+        description: repaymentForm.description,
+      });
+      toast.success('Loan repayment recorded');
+      setRepaymentForm({
+        member_id: '',
+        amount: '',
+        transaction_date: now.toISOString().slice(0, 10),
+        description: '',
+      });
+      await fetchOutstanding();
+      if (selectedMember === repaymentForm.member_id) {
+        fetchMemberLoans(selectedMember);
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to record repayment');
+    } finally {
+      setRepaymentSubmitting(false);
+    }
+  };
+
   const selectedMemberObj = members.find((m) => String(m.id) === String(selectedMember));
+  const repaymentBorrower = outstanding.find(
+    (loan) => String(loan.member_id) === String(repaymentForm.member_id)
+  );
 
   return (
     <div className="loan-management">
@@ -112,6 +163,9 @@ const LoanManagement = () => {
       <div className="tabs">
         <button className={`tab ${tab === 'give' ? 'active' : ''}`} onClick={() => setTab('give')}>
           Give Loan
+        </button>
+        <button className={`tab ${tab === 'repay' ? 'active' : ''}`} onClick={() => setTab('repay')}>
+          Repay Loan
         </button>
         <button className={`tab ${tab === 'outstanding' ? 'active' : ''}`} onClick={() => setTab('outstanding')}>
           Outstanding Loans ({outstanding.length})
@@ -218,6 +272,79 @@ const LoanManagement = () => {
               {submitting ? 'Saving...' : 'Record Loan'}
             </button>
           </form>
+        </div>
+      )}
+
+      {tab === 'repay' && (
+        <div className="card">
+          <div className="card-header">Record Loan Repayment</div>
+          {outstanding.length === 0 ? (
+            <p className="text-muted">No outstanding loans to repay.</p>
+          ) : (
+            <form onSubmit={handleRepayLoan} className="loan-form">
+              <div className="form-group">
+                <label className="form-label">Borrower *</label>
+                <select
+                  className="form-control"
+                  value={repaymentForm.member_id}
+                  onChange={(e) => setRepaymentForm({ ...repaymentForm, member_id: e.target.value })}
+                  required
+                >
+                  <option value="">Select borrower...</option>
+                  {outstanding.map((loan) => (
+                    <option key={loan.member_id} value={loan.member_id}>
+                      {loan.member_code} — {loan.member_name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {repaymentBorrower && (
+                <div className="alert alert-info">
+                  Outstanding balance: {formatCurrency(repaymentBorrower.remaining_loan)}
+                </div>
+              )}
+              <div className="form-row">
+                <div className="form-group">
+                  <label className="form-label">Repayment Amount (₹) *</label>
+                  <input
+                    type="number"
+                    className="form-control"
+                    min="0.01"
+                    max={repaymentBorrower?.remaining_loan}
+                    step="0.01"
+                    value={repaymentForm.amount}
+                    onChange={(e) => setRepaymentForm({ ...repaymentForm, amount: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Date</label>
+                  <input
+                    type="date"
+                    className="form-control"
+                    value={repaymentForm.transaction_date}
+                    onChange={(e) => setRepaymentForm({ ...repaymentForm, transaction_date: e.target.value })}
+                  />
+                </div>
+              </div>
+              <div className="form-group">
+                <label className="form-label">Description</label>
+                <input
+                  type="text"
+                  className="form-control"
+                  value={repaymentForm.description}
+                  onChange={(e) => setRepaymentForm({ ...repaymentForm, description: e.target.value })}
+                  placeholder="Optional remarks"
+                />
+              </div>
+              <button type="submit" className="btn btn-primary" disabled={repaymentSubmitting}>
+                {repaymentSubmitting ? 'Saving...' : 'Record Repayment'}
+              </button>
+              <p className="text-muted mt-2">
+                This reduces the borrower's combined loan balance and does not change monthly collection records.
+              </p>
+            </form>
+          )}
         </div>
       )}
 
